@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         // Updates staged by the daily refresh while Folio was not running go in a little after start, once Home is up.
-        if (MarketAutoUpdate.enabled(this)) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        if (FOLDDUO_MARKET && MarketAutoUpdate.enabled(this)) lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             kotlinx.coroutines.delay(20_000)
             runCatching { MarketAutoUpdate.applyStaged(applicationContext, MarketSession(applicationContext, ModelLauncher(model, applicationContext))) }
         }
@@ -526,7 +526,6 @@ class MainActivity : ComponentActivity() {
                 val standBySignals = rememberStandBySignals(this@MainActivity, standByWays, deviceStatus.charging, halfOpenPose != null, batteryLevel = deviceStatus.battery)
                 StandByOverlay(standByWay(standByWays, standBySignals), standByWay(standByWays, standBySignals.copy(still = true)) != null,
                     halfOpenPose, blocked = overlayOpen, status = deviceStatus, onShowing = { standByShowing.value = it }, config = standByConfig)
-                LockCover(lockCoverVisible.value && state.lockCover) { lockCoverVisible.value = false }
                 // Simple Mode: nothing appears by itself over Simple Home. Held, not marked seen, so each still shows after.
                 val simpleQuiet = state.simple != null
                 // Nothing draws over StandBy while it's up: the headphones card, the setup reminder and the island wait.
@@ -682,8 +681,7 @@ class MainActivity : ComponentActivity() {
         }
         FolioActions.home = java.lang.ref.WeakReference(this)
         model.syncFocus()
-        // Unlock arrived just before Home resumed: show the cover now.
-        if (unlockedAt > 0 && android.os.SystemClock.uptimeMillis() - unlockedAt < 2_000 && model.state.value.lockCover) lockCoverVisible.value = true
+        // Fold Duo: no Lock Cover after unlocking.
         unlockedAt = 0L
         if (SpotlightRequest.consume()) openSpotlight()
         FolioActions.pendingPanel?.let { FolioActions.pendingPanel = null; showPanel(it) }
@@ -715,9 +713,8 @@ class MainActivity : ComponentActivity() {
     private var unlockedAt = 0L
     private val unlockReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
-            if (!model.state.value.lockCover) return
+            // Fold Duo: the Lock Cover is gone, so an unlock shows Home as it is.
             unlockedAt = android.os.SystemClock.uptimeMillis()
-            if (FolioForeground.visible.value) lockCoverVisible.value = true
         }
     }
     /** Opens Spotlight, Notification Center or Control Center (Folio's own panels when enabled). */

@@ -14,6 +14,9 @@ internal object FoldDuoCuts {
     /** Settings pages that are only about the island. */
     private val islandPages = setOf(CustomizationPage.ISLAND, CustomizationPage.ISLAND_APPS, CustomizationPage.ISLAND_ADVANCED)
 
+    /** The Market's and the Tweak Library's pages. */
+    private val marketPages = setOf(CustomizationPage.MARKET, CustomizationPage.TWEAKS, CustomizationPage.TWEAK_LIBRARY, CustomizationPage.LIBRARY_TWEAK, CustomizationPage.TWEAK)
+
     /** Rows elsewhere that only set up the island or Fold Duo's Control Center. */
     private val removedRows = setOf(
         R.string.dynamic_island, R.string.live_activities_under_the_status_bar, R.string.island_always_at_camera,
@@ -24,7 +27,11 @@ internal object FoldDuoCuts {
 
     /** Whether Settings search should leave out the row [title] on [page]: it sets up something Fold Duo removed. */
     fun removedSetting(title: Int, page: CustomizationPage): Boolean =
-        (!ISLAND && (page in islandPages || title in removedRows)) || (!FOLIO_CONTROL_CENTER && title in removedRows)
+        (!ISLAND && (page in islandPages || title in removedRows)) || (!FOLIO_CONTROL_CENTER && title in removedRows) ||
+            // The Lock Cover is gone (Fold Duo), and so is its page.
+            page == CustomizationPage.LOCK || title == R.string.lock_cover ||
+            // No Market or Tweaks pages either; the Duo fold animation stays (FOLD_TWEAK).
+            (!FOLDDUO_MARKET && (page in marketPages || title == R.string.market || title == R.string.tweaks || title == R.string.tweak_library))
 
     /** Whether a request for [panel] may draw Fold Duo's own panel, or must go to Android's. */
     fun ownsPanel(panel: ShadePanel): Boolean = panel != ShadePanel.QUICK_SETTINGS || FOLIO_CONTROL_CENTER
@@ -47,3 +54,6 @@ internal const val FOLDDUO_SWIPE_UP_CLAUDE = true
 
 /** Fold Duo: an upright island on the right edge, by the side key, while a live activity runs (SideKeyIsland). */
 internal const val FOLDDUO_SIDE_ISLAND = true
+
+/** Fold Duo: no Market or Tweak Library. Only the Duo fold animation (Duet) is kept, always installed. */
+internal const val FOLDDUO_MARKET = false

@@ -2436,6 +2436,8 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         // The fold animation was built in before it became Duet, and on by default. A save from before Duet keeps it
         // exactly as it was: installed when it was on.
         .let { st -> if (!j.has("duet") && st.foldEffect) st.copy(installedTweaks = st.installedTweaks + DUET_ID) else st }
+        // Fold Duo: the Duo fold animation (Duet) is always installed; it is switched on and off on its own page.
+        .let { st -> st.copy(installedTweaks = st.installedTweaks + DUET_ID) }
 }
 
 /** How strongly glass takes the wallpaper color: none when tinting is off; half the slider is the original .28. */

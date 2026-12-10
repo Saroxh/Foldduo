@@ -70,7 +70,8 @@ class MarketRefreshJob : JobService() {
         fun schedule(context: Context) {
             val jobs = scheduler(context) ?: return
             val prefs = rememberedMarketPrefs(context)
-            if (!MarketAccess.isOpen(context) || !prefs.backgroundRefresh) {
+            // Fold Duo: no Market, so no daily check in the background.
+            if (!FOLDDUO_MARKET || !MarketAccess.isOpen(context) || !prefs.backgroundRefresh) {
                 jobs.cancel(REFRESH)
                 return
             }

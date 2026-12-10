@@ -258,6 +258,7 @@ internal fun widgetLabel(context: android.content.Context, id: Int, controller: 
     DISCOVER_WIDGET -> context.getString(R.string.discover)
     WEATHER_WIDGET -> context.getString(R.string.weather)
     CLAUDE_WIDGET -> "Claude" // english-only: the app's name
+    BATTERIES_WIDGET -> context.getString(R.string.batteries)
     INFO_WIDGET -> context.getString(R.string.widget_panel)
     EMPTY_WIDGET -> context.getString(R.string.add_widget)
     else -> controller.manager.getAppWidgetInfo(id)?.provider?.packageName?.let { swapped[it]?.label } ?: controller.label(id)
@@ -349,6 +350,7 @@ internal fun BuiltinWidgetCard(id: Int, slot: Int, opensApp: Boolean = false, on
         }
         WEATHER_WIDGET -> WeatherWidgetCard(live = opensApp && !edit.active, onTap = onTap)
         CLAUDE_WIDGET -> ClaudeWidgetCard(live = opensApp, onEdit = onAdd)
+        BATTERIES_WIDGET -> BatteriesWidgetCard(live = opensApp, onEdit = onAdd)
         INFO_WIDGET -> if (slot % 3 == 2) ExpandedCard(onAdd) else GlassCard(onClick = onAdd) {
             Icon(Icons.Rounded.Widgets, null, tint = Color.White, modifier = Modifier.size(28.dp))
             Text(stringResource(R.string.your_widgets), color = Color.White, fontSize = FolioType.SUBHEAD.sp, maxLines = 1)

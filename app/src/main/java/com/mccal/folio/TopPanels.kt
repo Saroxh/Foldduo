@@ -1028,16 +1028,8 @@ private fun ControlCenter(modifier: Modifier, status: DeviceStatus, controlNames
     DisposableEffect(controls) { controls.start(); onDispose { controls.stop() } }
     val media = (IslandListenerService.activity.collectAsStateWithLifecycle().value as? IslandActivity.Media)
     val open = { intent: Intent -> closeFor(PanelClose.CONTROL); runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; Unit }
-    // Fold Duo: a tap switches the thing itself, like iOS, and Control Center stays open. Without Shizuku (or root) Android
-    // doesn't let an app do that: the first tap asks Shizuku for access when it is running, otherwise says what is needed
-    // and opens the system panel as before.
-    val direct = { switch: DirectToggles.Switch, isOn: Boolean, fallback: Intent ->
-        if (!controls.flip(switch, isOn) && !DirectToggles.askIfPossible()) {
-            IslandEvents.notice(context, context.getString(
-                if (DirectToggles.shizukuInstalled(context)) R.string.direct_toggles_start_shizuku else R.string.direct_toggles_need_shizuku))
-            open(fallback)
-        }
-    }
+    // Fold Duo: Control Center is Android's, so a tile that names a setting opens its system panel.
+    val direct = { _: Any?, _: Boolean, fallback: Intent -> open(fallback) }
     // Starts the first intent a phone has an app for, and says so when none opens: a tap that silently does nothing reads as broken (#554).
     // Starting and catching is the check, because `resolveActivity` can't see another app's activities without a <queries> entry.
     val openFirst = { label: Int, intents: List<Intent> ->
@@ -1139,14 +1131,14 @@ private fun ControlCenter(modifier: Modifier, status: DeviceStatus, controlNames
             CcControl.NOTES -> launchFirst(CcControl.NOTE_APPS)?.let(open)
             CcControl.HOTSPOT -> open(Intent("android.settings.TETHER_SETTINGS").takeIf { it.resolveActivity(context.packageManager) != null }
                 ?: Intent(Settings.ACTION_WIRELESS_SETTINGS))
-            CcControl.BATTERY_SAVER -> direct(DirectToggles.Switch.LOW_POWER, controls.powerSaveOn, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+            CcControl.BATTERY_SAVER -> direct(DirectSwitch.LOW_POWER, controls.powerSaveOn, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
             CcControl.SETTINGS -> open(Intent(Settings.ACTION_SETTINGS))
             CcControl.SYSTEM -> { closeFor(PanelClose.CONTROL); onSystem() }
             CcControl.CAST -> openFirst(R.string.screen_mirroring, listOf(Intent(Settings.ACTION_CAST_SETTINGS)))
             CcControl.DISPLAY -> open(Intent(Settings.ACTION_DISPLAY_SETTINGS))
             CcControl.ACCESSIBILITY -> open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             CcControl.RECORDER -> openFirst(R.string.recorder, listOf(Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION)))
-            CcControl.LOCATION -> direct(DirectToggles.Switch.LOCATION, controls.locationOn, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            CcControl.LOCATION -> direct(DirectSwitch.LOCATION, controls.locationOn, Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
             CcControl.VPN -> open(Intent(Settings.ACTION_VPN_SETTINGS))
             CcControl.SOUND_MODE -> if (!controls.cycleRinger()) open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
             CcControl.SCREEN_TIMEOUT -> if (!controls.cycleScreenTimeout()) open(controls.writeSettingsIntent())
@@ -1358,7 +1350,7 @@ private fun ControlCenter(modifier: Modifier, status: DeviceStatus, controlNames
                         if (controls.autoBrightnessKnown) CcHoldToggle(Icons.Rounded.BrightnessAuto, stringResource(R.string.cc_auto_brightness), stringResource(if (controls.brightnessAuto) R.string.state_on else R.string.state_off), controls.brightnessAuto) {
                             if (!android.provider.Settings.System.canWrite(context)) open(controls.writeSettingsIntent()) else controls.setBrightnessAuto(!controls.brightnessAuto) }
                         // Android keeps the system dark theme behind Settings, so this shows its state and opens Display settings.
-                        CcHoldToggle(Icons.Rounded.DarkMode, stringResource(R.string.cc_dark_theme), stringResource(if (dark) R.string.state_on else R.string.state_off), dark) { direct(DirectToggles.Switch.DARK_MODE, dark, Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
+                        CcHoldToggle(Icons.Rounded.DarkMode, stringResource(R.string.cc_dark_theme), stringResource(if (dark) R.string.state_on else R.string.state_off), dark) { direct(DirectSwitch.DARK_MODE, dark, Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
                     }) { controls.changeBrightness(it) }
             }
             CcHold.VOLUME -> CcHoldCard(stringResource(R.string.volume), onDismiss = { hold = null }) {
@@ -1376,17 +1368,17 @@ private fun ControlCenter(modifier: Modifier, status: DeviceStatus, controlNames
 
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         val connectivity = listOf(
-            // Fold Duo: each tap switches it (DirectToggles); the tiles show the radio's own state, like iOS's.
+            // The tiles show the radio's own state, like iOS's; a tap opens its system panel.
             ConnectivityItem(Icons.Rounded.AirplanemodeActive, stringResource(R.string.airplane_mode_2), status.airplane, AccentOrange) {
-                direct(DirectToggles.Switch.AIRPLANE, status.airplane, Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) },
+                direct(DirectSwitch.AIRPLANE, status.airplane, Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)) },
             ConnectivityItem(Icons.Rounded.SignalCellularAlt, stringResource(R.string.cellular_data), !status.airplane && controls.dataOn, AccentGreen, status.carrierName) {
-                direct(DirectToggles.Switch.MOBILE_DATA, controls.dataOn, Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) },
+                direct(DirectSwitch.MOBILE_DATA, controls.dataOn, Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) },
             ConnectivityItem(Icons.Rounded.Wifi, stringResource(R.string.wi_fi), controls.wifiOn || status.wifiConnected, AccentBlue, status.wifiName.takeIf { status.wifiConnected }) {
-                direct(DirectToggles.Switch.WIFI, controls.wifiOn || status.wifiConnected, Intent(Settings.Panel.ACTION_WIFI)) },
+                direct(DirectSwitch.WIFI, controls.wifiOn || status.wifiConnected, Intent(Settings.Panel.ACTION_WIFI)) },
             ConnectivityItem(Icons.Rounded.Bluetooth, stringResource(R.string.bluetooth), controls.bluetoothOn, AccentBlue) {
                 val panel = Intent("android.settings.panel.action.BLUETOOTH")
                 val target = if (panel.resolveActivity(context.packageManager) != null) panel else Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
-                direct(DirectToggles.Switch.BLUETOOTH, controls.bluetoothOn, target)
+                direct(DirectSwitch.BLUETOOTH, controls.bluetoothOn, target)
             },
         )
         val playing: () -> Unit = { media?.let { closeFor(PanelClose.CONTROL); IslandListenerService.open(context, it) } }
@@ -2442,29 +2434,6 @@ private class DeviceControls(private val context: Context) {
         darkOn = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 
-    /**
-     * Fold Duo: flips [switch] from [isOn] right away (iOS), showing the new state at once and reading the real one back as the
-     * phone catches up. False when Fold Duo has no way to switch it (no Shizuku or root), so the tile opens the system panel.
-     */
-    fun flip(switch: DirectToggles.Switch, isOn: Boolean): Boolean {
-        val turnOn = !isOn
-        val started = DirectToggles.set(context, switch, turnOn) { _ ->
-            val main = android.os.Handler(android.os.Looper.getMainLooper())
-            main.postDelayed({ readRadios() }, 400)
-            main.postDelayed({ readRadios() }, 1_500)
-        }
-        if (!started) return false
-        when (switch) {
-            DirectToggles.Switch.BLUETOOTH -> bluetoothOn = turnOn
-            DirectToggles.Switch.WIFI -> wifiOn = turnOn
-            DirectToggles.Switch.MOBILE_DATA -> dataOn = turnOn
-            DirectToggles.Switch.LOCATION -> locationOn = turnOn
-            DirectToggles.Switch.LOW_POWER -> powerSaveOn = turnOn
-            DirectToggles.Switch.DARK_MODE -> darkOn = turnOn
-            DirectToggles.Switch.AIRPLANE -> Unit // the status bar's own reading follows Android's broadcast
-        }
-        return true
-    }
     /** The ringer (AudioManager.RINGER_MODE_*), the screen timeout in ms (0 when unknown) and Night Light, re-read whenever the volume observers fire. */
     var ringer by mutableStateOf(AudioManager.RINGER_MODE_NORMAL); private set
     var screenTimeoutMs by mutableStateOf(0); private set
@@ -2880,3 +2849,6 @@ internal fun ccIconScale(fontScale: Float): Float = fontScale.coerceIn(1f, 4f / 
 @Composable
 private fun ccTileSp(base: Float): androidx.compose.ui.unit.TextUnit =
     with(LocalDensity.current) { (base * minOf(fontScale, 1.3f)).dp.toSp() }
+
+/** The settings a Control Center tile names; with Android's Control Center (Fold Duo) a tap opens its system panel. */
+private enum class DirectSwitch { BLUETOOTH, WIFI, MOBILE_DATA, AIRPLANE, LOCATION, LOW_POWER, DARK_MODE }

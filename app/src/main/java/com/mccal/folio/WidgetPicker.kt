@@ -1,6 +1,7 @@
 package com.mccal.folio
 
 import androidx.compose.material.icons.rounded.LockClock
+import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -342,6 +343,7 @@ internal fun VisualWidgetPicker(
     // Fold Duo: the Claude widget is offered only while Claude is installed.
     val pickerContext = androidx.compose.ui.platform.LocalContext.current
     val claudeInstalled = remember { ClaudeWidgetActions.installed(pickerContext) }
+    val batteriesLabel = stringResource(R.string.batteries)
     val weatherWidgetOpen = rememberGateOpen(FeatureGate.WEATHER_WIDGET)
     val upNextLabel = stringResource(R.string.up_next)
     val dateLabel = stringResource(R.string.date)
@@ -389,6 +391,7 @@ internal fun VisualWidgetPicker(
         Triple(UP_NEXT_WIDGET, upNextLabel, androidx.compose.material.icons.Icons.AutoMirrored.Rounded.EventNote), Triple(BIG_CLOCK_WIDGET, bigClockLabel, Icons.Rounded.LockClock), Triple(SUGGESTIONS_WIDGET, suggestionsLabel, androidx.compose.material.icons.Icons.Rounded.AutoAwesome),
         Triple(MUSIC_WIDGET, musicWidgetLabel, Icons.Rounded.MusicNote), Triple(PHOTO_WIDGET, photosLabel, Icons.Rounded.PhotoLibrary), Triple(SEARCH_WIDGET, searchLabel, Icons.Rounded.Search), Triple(DISCOVER_WIDGET, discoverLabel, Icons.Rounded.Explore), Triple(WEATHER_WIDGET, weatherLabel, Icons.Rounded.WbSunny),
         Triple(CLAUDE_WIDGET, "Claude", Icons.Rounded.AutoAwesome),
+        Triple(BATTERIES_WIDGET, batteriesLabel, androidx.compose.material.icons.Icons.Rounded.BatteryFull),
         Triple(INFO_WIDGET, widgetPanelLabel, Icons.Rounded.Widgets))
         .filter { it.first != MUSIC_WIDGET || musicWidgetOpen }
         .filter { it.first != PHOTO_WIDGET || photoWidgetOpen }

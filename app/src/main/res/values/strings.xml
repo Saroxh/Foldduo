@@ -152,9 +152,6 @@
     <string name="claude_widget_voice">Voice</string>
     <string name="cover_iphone_layout">iPhone Layout When Folded</string>
     <string name="cover_iphone_layout_note">On the cover screen: the status bar along the top and the dock along the bottom, like an iPhone. Unfolded keeps the iPhone Duo Side Bar.</string>
-    <!-- Fold Duo: Control Center tiles switch Bluetooth, Wi-Fi… themselves through Shizuku (DirectToggles). -->
-    <string name="direct_toggles_need_shizuku">To switch this right here, install Shizuku and start it. Android doesn’t let apps flip it on their own.</string>
-    <string name="direct_toggles_start_shizuku">Start Shizuku (Wireless debugging) to switch this right here.</string>
     <string name="uses_folios_accessibility_service_the_sa">Uses Fold Duo’s accessibility service (the same one as shade gestures). Tap or drag the handle to open your dock. If the handle fights the back gesture, lower the right-edge back sensitivity.</string>
     <string name="island">Island</string>
     <string name="music_and_live_progress">Music and live progress</string>
@@ -3364,4 +3361,6 @@
     <string name="install_bigger_than_said">that download is bigger than the source said</string>
     <string name="install_source_answered_oddly">the source answered oddly</string>
     <string name="market_sources_unreachable">None of your sources could be reached.</string>
+    <string name="batteries">Batteries</string>
+    <string name="batteries_allow">Tap to show your Bluetooth devices (Nearby devices permission).</string>
 </resources>

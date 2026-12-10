@@ -33,6 +33,8 @@
     <!-- Optional: AirPods battery (asked for only when that switch is on). A few seconds of filtered scan while the card shows;
          never used for location, so no location permission (minSdk 31). See PERMISSIONS.md and docs/airpods-ble.md. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <!-- Fold Duo: the battery levels of connected Bluetooth devices (Batteries widget, the side-key island). Asked for only from the widget. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Spotlight timers and alarms: hands a timer or alarm to the clock app, which shows it for you to confirm. A normal permission: no prompt. See PERMISSIONS.md. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -349,14 +351,6 @@
              permission: Android tells no app about another app's overlay, and asking for a permission to avoid
              covering a button would be the worse trade. The authority carries the application id, so a debug build
              and a release build can sit side by side. -->
-        <!-- Fold Duo: lets Shizuku hand Fold Duo its binder, for Control Center's direct switches (DirectToggles). -->
-        <provider
-            android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="${applicationId}.shizuku"
-            android:multiprocess="false"
-            android:enabled="true"
-            android:exported="true"
-            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <provider
             android:name=".ButtonsRoomProvider"
             android:authorities="${applicationId}.buttons"
