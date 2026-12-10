@@ -1,69 +1,81 @@
 <p align="center">
-  <img src="docs/images/folio-icon.png" width="96" alt="Icône de Fold Duo">
+  <img src="docs/images/folio-icon.png" width="96" alt="Fold Duo icon">
 </p>
 
 <h1 align="center">Fold Duo</h1>
 
 <p align="center">
-  <b>Un écran d’accueil façon iPhone pour le Galaxy Z Fold 7</b><br>
-  Layout iPhone sur l’écran externe, animations, icônes et haptiques d’iOS.
+  <b>An iPhone-style Home Screen for the Galaxy Z Fold 7</b><br>
+  An iPhone layout on the cover screen, iOS folders, motion, icons and haptics.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-12%2B-3DDC84" alt="Android 12+">
-  <img src="https://img.shields.io/badge/root-pas%20n%C3%A9cessaire-2E5E66" alt="Root pas nécessaire">
-  <img src="https://img.shields.io/badge/fait%20pour-Galaxy%20Z%20Fold%207-6DB7B4" alt="Fait pour le Galaxy Z Fold 7">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="Licence MIT"></a>
+  <img src="https://img.shields.io/badge/root-not%20needed-2E5E66" alt="Root not needed">
+  <img src="https://img.shields.io/badge/made%20for-Galaxy%20Z%20Fold%207-6DB7B4" alt="Made for the Galaxy Z Fold 7">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-Fold Duo est un fork personnel de [Folio](https://github.com/McCal-Codes/folio) par McCal-Codes, un launcher Android
-inspiré de l’iPhone. Le but : que mon Galaxy Z Fold 7 ressemble et réagisse le plus possible à un iPhone, sur l’écran
-externe comme sur l’écran interne.
+Fold Duo is a personal fork of [Folio](https://github.com/McCal-Codes/folio) by McCal-Codes, an iPhone-inspired Android
+launcher. The goal: make the Galaxy Z Fold 7 look and feel as much like an iPhone as possible, on both the cover and the
+inner screen.
 
-## Ce que Fold Duo change par rapport à Folio
+## What Fold Duo changes from Folio
 
-- **Recherche comme sur iOS** : la pilule « Rechercher » au-dessus du dock ouvre Spotlight pour chercher une app,
-  au lieu d’ouvrir Google. (L’ancien comportement reste dans Settings › Search.)
-- **Sans Dynamic Island** : retirée partout (caméra, barre latérale, par-dessus les apps).
-- **Control Center d’Android** : le Control Center de Folio est retiré. Toutes les façons de l’ouvrir mènent aux
-  Réglages rapides d’Android. Le Notification Center de Fold Duo reste.
-- **Layout iPhone quand c’est plié** : sur l’écran externe, barre d’état en haut et dock en bas, comme un iPhone.
-  Déplié, l’écran interne garde le layout iPhone Duo (Settings › Status › iPhone Layout When Folded).
-- **Animations d’iOS** : l’écran d’accueil s’enfonce quand une app s’ouvre depuis son icône et revient sur un ressort
-  quand tu reviens.
-- **Icônes iOS** : toutes les icônes d’apps sont découpées en squircle à coins continus, comme sur iPhone.
-- **Haptiques iOS** dans toute l’app (`IosHaptics.kt`).
+- **Search like iOS:** the Search pill above the dock opens Spotlight to find an app, instead of opening Google.
+  (The old behavior is still in Settings › Search.)
+- **iPhone layout when folded:** on the cover screen, the status bar is at the top and the dock along the bottom, like an
+  iPhone. Unfolded, the inner screen keeps the iPhone Duo layout (Settings › Status › iPhone Layout When Folded).
+- **Folders like iPhone:** in edit mode, hold an app over the middle of another one and let go to make a folder. It opens
+  right away and is named after the kind of apps in it (Social, Games, Utilities…). Folder icons show nine apps in a 3×3
+  grid, open folders show three columns, and folders can go in the dock.
+- **Gather apps while moving:** while carrying an app, tap other apps with a second finger. They stack under your finger
+  with a count, and land together: one after another on Home or in the dock, into a folder, or into a new folder.
+- **App widgets fit in:** widgets from other apps (Claude, Gmail…) sit on Home's frosted card with iOS's rounded corners,
+  and a widget that needs more room than its place is scaled down to fit instead of being cut off.
+- **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
+  smooth: background work waits until the animation is over.
+- **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone.
+- **iOS haptics** throughout the app (`IosHaptics.kt`).
+- **No Dynamic Island**, and **Android's Control Center** (Quick Settings). Fold Duo's Notification Center stays.
 
-Et tout ce que Folio fait déjà : Notification Center, Spotlight, Today View, Smart Stacks, mode jiggle, dossiers,
-App Library, modes Focus, menus d’appui long façon iOS, thèmes et tweaks inspirés du jailbreak.
+Plus everything Folio already does: Notification Center, Spotlight, Today View, Smart Stacks, jiggle mode, App Library,
+Focus modes, iOS-style long-press menus, themes and jailbreak-inspired tweaks.
 
-## Installer
+## Install
 
-À chaque push sur `main`, le workflow **Build APK** compile un APK debug :
-GitHub › Actions › Build APK › dernier run › Artifacts › `foldduo-apk`. Ouvre l’APK sur le téléphone, autorise
-l’installation, puis appuie sur Accueil et choisis **Fold Duo**.
+Download the latest APK from [Releases](https://github.com/Saroxh/Foldduo/releases), open it on the phone and allow the
+install, then press Home and pick **Fold Duo**. Every push to `main` also builds an APK:
+Actions › Build APK › latest run › Artifacts › `foldduo-apk`.
 
-## Compiler
+APKs are the optimized "fast" build (R8, not debuggable), all signed with the same key, so each one installs over the
+last and keeps your layout.
+
+## Releases
+
+Adding `release-notes/<version>.md` on `main` builds the APK and publishes the GitHub release `foldduo-v<version>`
+with that file as its notes (`.github/workflows/foldduo-release.yml`).
+
+## Build
 
 ```bash
-./gradlew :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleFast
+adb install -r app/build/outputs/apk/fast/app-fast.apk
 ```
 
-Tests : `./gradlew :app:testDebugUnitTest`
+Tests: `./gradlew :app:testDebugUnitTest`
 
-## Limites d’Android
+## Android limits
 
-- **Écran de verrouillage** : un launcher ne peut pas remplacer celui d’Android.
-- **L’intérieur des autres apps** ne peut pas être changé par un launcher : Fold Duo change l’écran d’accueil,
-  les icônes, les menus et ses propres écrans.
-- **Ouverture des apps** : seul un launcher système peut animer la fenêtre d’une autre app image par image.
-  Fold Duo fait grandir l’app depuis son icône et anime l’écran d’accueil autour.
-- **Plier depuis l’accueil sur Samsung** : Paramètres › Affichage › Continuer les apps sur l’écran externe › Toujours.
+- **Lock screen:** a launcher can't replace Android's.
+- **Inside other apps:** a launcher can't change them. Fold Duo changes Home, icons, menus and its own screens.
+- **Opening apps:** only a system launcher can animate another app's window frame by frame. Fold Duo grows the app from
+  its icon and animates Home around it.
+- **Folding from Home on Samsung:** set Settings › Display › Continue apps on cover screen › Always.
 
-## Crédits
+## Credits
 
-- **[Folio](https://github.com/McCal-Codes/folio)** par McCal-Codes (MIT) : la base de Fold Duo.
+- **[Folio](https://github.com/McCal-Codes/folio)** by McCal-Codes (MIT): the base of Fold Duo.
 - **[DuoLauncher](https://github.com/jakesgoodapps/DuoLauncher)** by [jakesgoodapps](https://github.com/jakesgoodapps) and the Duo Launcher contributors (MIT): Folio's starting codebase, giving it the iPhone Duo-style right-side dock and layouts for both Fold screens, paired Home pages and the unfolded workspace, Android widgets, folders, work profiles, wallpapers with sunrise/sunset switching, and Google search/Discover.
 - **[iphone-duo](https://github.com/chuspeeism/iphone-duo)** by chuspeeism (MIT): the blur/darkening curves and hinge-angle model that Folio's fold shader follows, and, by way of Duo Fold Live, the projection behind Duet's iPhone Duo and Classic Glass styles.
 - **[Duo Fold Live](https://github.com/joeconsorti/duo-fold-live)** by joeconsorti (MIT), **[hingewave](https://github.com/Ant-lib/hingewave)** by Ant-lib (MIT) and **[FoldFX](https://github.com/iamkeeler/FoldFX)** by Gary Keeler (MIT): Duet's Classic Glass, Deep and style-catalog designs. Details in `third_party/duet/PROVENANCE.md`.
@@ -78,11 +90,9 @@ Folio started from [DuoLauncher](https://github.com/jakesgoodapps/DuoLauncher)
 Third-party dependency licenses are listed in `THIRD_PARTY_NOTICES.md`.
 Apple, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries and regions.
 Google and Android are trademarks of Google LLC. Samsung and Galaxy are trademarks of Samsung Electronics Co., Ltd.
-Folio is an independent project and is not affiliated with or endorsed by Apple, Google or Samsung.
 
-## Licence
+## License
 
-Fold Duo est sous [licence MIT](LICENSE), comme Folio (© McCal-Codes) et DuoLauncher dont Folio est parti ; leurs
-avis de licence sont conservés dans `LICENSE`. Les licences des dépendances sont dans
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Fold Duo est un projet indépendant, sans lien avec Apple, Google ou
-Samsung.
+Fold Duo is released under the [MIT License](LICENSE), like Folio (© McCal-Codes) and DuoLauncher, which Folio started
+from; their notices are kept in `LICENSE`. Third-party licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Fold Duo is an independent project and is not affiliated with or endorsed by Apple, Google or Samsung.

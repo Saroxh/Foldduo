@@ -1,5 +1,5 @@
 # Fold Duo: adding release-notes/<version>.md on main builds the APK and publishes it as the GitHub release
-# foldduo-v<version>, with that file as the notes. A version that already has a release is left alone.
+# foldduo-v<version>, with that file as the notes. A version that already has a release only gets its notes refreshed.
 # The APK is the optimized "fast" build (R8, not debuggable), signed with the same cached debug key as Build APK, so a
 # release installs over an APK from Build APK and the other way round.
 name: Fold Duo release
@@ -28,6 +28,11 @@ jobs:
           version=$(ls release-notes/*.md | sed 's#release-notes/##; s#\.md$##' | sort -V | tail -1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if gh release view "foldduo-v$version" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+          # Releases already out get their notes from the files again, so a fix to an older file shows on its release.
+          for notes in release-notes/*.md; do
+            v=$(basename "$notes" .md)
+            if gh release view "foldduo-v$v" >/dev/null 2>&1; then gh release edit "foldduo-v$v" --notes-file "$notes"; fi
+          done
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: steps.version.outputs.exists == 'false'
         with:
