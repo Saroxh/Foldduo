@@ -117,6 +117,9 @@ internal fun DockAppColumn(
     leftHanded: Boolean = false,
     /** Lay the dock out left to right (the bottom bar) instead of top to bottom (the side rail). */
     horizontal: Boolean = false,
+    /** Fold Duo: the folder an id in the dock stands for, and what a tap on one does (opens it). */
+    folderOf: (String) -> FolderEntry? = { null },
+    onFolder: (String) -> Unit = {},
 ) {
     val chooseDockLabel = stringResource(R.string.choose_dock_app)
     val usedRecentlyLabel = stringResource(R.string.used_recently)
@@ -175,6 +178,7 @@ internal fun DockAppColumn(
         savedDock.indices.forEach { index ->
             val cell = DropTarget.Dock(index)
             val savedApp = appsById[savedDock[index]]
+            val savedFolder = savedDock[index]?.let(folderOf)
             val previewId = previewDock.getOrNull(index)
             val highlighted = drag.active && target == cell
             val gap = hiddenIndex == index
@@ -188,7 +192,8 @@ internal fun DockAppColumn(
                     previewId == null -> Icon(Icons.Rounded.Add, null, tint = Color.White, modifier = Modifier.size(24.dp))
                 }
             }
-            val dockClick = { if (savedApp != null) { if (!edit.active) { if (FolioMotion.v2) launchingSlot = index; onLaunch(savedApp, launchBounds[index]) } } else onChoose(index) }
+            val dockClick = { if (savedFolder != null) onFolder(savedFolder.id)
+                else if (savedApp != null) { if (!edit.active) { if (FolioMotion.v2) launchingSlot = index; onLaunch(savedApp, launchBounds[index]) } } else onChoose(index) }
             val indication = LocalIndication.current
             // A dock icon opens the app panel like a Home icon: a flick up, or the TalkBack action.
             val openPanel = LocalAppPanel.current
@@ -198,7 +203,7 @@ internal fun DockAppColumn(
             val dockActions = dockGestures.customActions + rememberPanelActions(savedApp, openPanel)
             Box(Modifier.slot(index)
                 .testTag("dock-slot-$index").dropRegion(drag, cell, savedApp?.id)
-                .semantics(mergeDescendants = true) { contentDescription = savedApp?.label ?: "Choose dock app ${index + 1}" }
+                .semantics(mergeDescendants = true) { contentDescription = savedFolder?.title ?: savedApp?.label ?: "Choose dock app ${index + 1}" }
                 .then(dockGestures.modifier)
                 .semantics {
                     onLongClick(chooseDockLabel) { onChoose(index); true }
@@ -211,6 +216,42 @@ internal fun DockAppColumn(
             val savedIndex = savedDock.indexOf(id)
             val previewIndex = previewDock.indexOf(id)
             val renderIndex = previewIndex.takeIf { it >= 0 } ?: savedIndex.takeIf { it >= 0 } ?: return@forEach
+            // Fold Duo: a folder in the dock, drawn like the one on Home, without its name.
+            folderOf(id)?.let { folder ->
+                key(id) {
+                    val folderOffset by animateIntOffsetAsState(
+                        if (horizontal) IntOffset((renderIndex * rowHeightPx).roundToInt(), 0) else IntOffset(0, (renderIndex * rowHeightPx).roundToInt()),
+                        animationSpec = if (drag.active) FolioMotion.spring(FolioMotion.Snap, IntOffset(1, 1))
+                            else androidx.compose.animation.core.snap(), label = "dock insertion $id") // english-only
+                    val folderShown = previewIndex >= 0 && renderIndex != hiddenIndex
+                    val hovered = drag.active && drag.moved && target == DropTarget.Dock(renderIndex) && draggedId?.let(::isFolderId) == false
+                    val lift by animateFloatAsState(if (hovered) 1.12f else 1f, FolioMotion.spring(FolioMotion.Quick), label = "dock folder hover")
+                    Box(Modifier.offset { folderOffset }.then(if (horizontal) Modifier.fillMaxHeight().width(rowHeight.dp) else Modifier.fillMaxWidth().height(rowHeight.dp))
+                        .graphicsLayer { alpha = if (folderShown) (if (dimDragged && id == draggedId) .28f else 1f) else 0f }
+                        .testTag("dock-folder-$id"), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(iconSize.dp)
+                            .onGloballyPositioned { if (savedIndex >= 0) { launchBounds[savedIndex].set(it.boundsInWindow().toAndroidBounds()); IconBounds.update(id, launchBounds[savedIndex]) } }
+                            .graphicsLayer { scaleX = lift; scaleY = lift }
+                            .jiggle(id).foldMotionIcon()) {
+                            val corner = (iconSize * .24f).dp
+                            val tint = LocalFolderColors.current[folder.id]?.let { Color(it) }
+                            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(corner))
+                                .background(tint?.copy(alpha = .78f) ?: Glass.copy(alpha = .72f)).border(1.dp, Color.White.copy(alpha = .55f), RoundedCornerShape(corner))) {
+                                folder.appIds.take(4).forEachIndexed { i, member ->
+                                    appsById[member]?.let { app ->
+                                        AppIcon(app, null, Modifier.align(when (i) { 0 -> Alignment.TopStart; 1 -> Alignment.TopEnd; 2 -> Alignment.BottomStart; else -> Alignment.BottomEnd })
+                                            .padding((iconSize * .07f).dp).size((iconSize * .38f).dp).clip(RoundedCornerShape(5.dp)))
+                                    }
+                                }
+                            }
+                            if (edit.active && savedIndex >= 0) JiggleRemoveButton(stringResource(R.string.remove_folder_from_home, folder.title), inset = 6.dp) {
+                                edit.onRemove(DropTarget.Dock(savedIndex))
+                            }
+                        }
+                    }
+                }
+                return@forEach
+            }
             val app = appsById[id] ?: return@forEach
             key(id) {
                 val animatedOffset by animateIntOffsetAsState(

@@ -741,6 +741,12 @@ fun LauncherScreen(
         val occupant = state.layout.slotAt(index) ?: return null
         return occupant.takeIf { state.layout.folder(it) != null && drag.source?.folderId != it }
     }
+    // Fold Duo: an app held over a folder in the dock goes into it, like on Home; the dock keeps still for it.
+    fun dockFolderTarget(sourceAppId: String?, target: DropTarget?): String? {
+        if (sourceAppId == null || isFolderId(sourceAppId) || target !is DropTarget.Dock) return null
+        val occupant = state.layout.dock.getOrNull(target.index) ?: return null
+        return occupant.takeIf { state.layout.folder(it) != null && drag.source?.folderId != it }
+    }
     // Folder or make room (FolderOrRoom), with folders on drop: only the middle of an app, held, makes a folder; its edge or a gap,
     // held a moment, makes room; passing over an app does nothing. The gesture is the same with or without the motion pass and with
     // Reduce Motion: only how the plate and the room appear differs.
@@ -783,6 +789,7 @@ fun LauncherScreen(
             folderOrRoom && id != null && drag.moved -> when {
                 armedMerge != null -> state.layout
                 insertionTarget is DropTarget.Home && folderDropTarget(id, insertionTarget.index) != null -> state.layout
+                dockFolderTarget(id, insertionTarget) != null -> state.layout
                 roomTarget is DropTarget.Home || roomTarget is DropTarget.Dock -> dropApp(state.layout, id, roomTarget!!, homeAppRows, model.dockCapacity)
                 else -> state.layout
             }
@@ -791,6 +798,7 @@ fun LauncherScreen(
             id != null && insertionTarget is DropTarget.Home &&
                 (folderMergeTarget(id, insertionTarget.index) != null || folderDropTarget(id, insertionTarget.index) != null) -> state.layout
             id != null && insertionTarget is DropTarget.Home -> dropApp(state.layout, id, insertionTarget, homeAppRows, model.dockCapacity)
+            dockFolderTarget(id, insertionTarget) != null -> state.layout
             id != null && insertionTarget is DropTarget.Dock -> dropApp(state.layout, id, insertionTarget, homeAppRows, model.dockCapacity)
             drag.source?.target is DropTarget.Widget && insertionTarget is DropTarget.Home ->
                 moveWidgetMakingRoom(state.layout, (drag.source!!.target as DropTarget.Widget).index, insertionTarget.index, homeAppRows)
@@ -833,7 +841,8 @@ fun LauncherScreen(
         // With the motion pass, an app that moved flies to its place (or back to it, for a drop that did nothing), unless it
         // went into a folder, made one, or was removed: those keep the copy's old exit.
         val lands = drag.landing.lifted && moved && source.appId != null && destination != DropTarget.Remove && destination !is DropTarget.Folder &&
-            !(destination is DropTarget.Home && (folderDropTarget(source.appId, destination.index) != null || mergesAt(source.appId, destination.index) != null))
+            !(destination is DropTarget.Home && (folderDropTarget(source.appId, destination.index) != null || mergesAt(source.appId, destination.index) != null)) &&
+            dockFolderTarget(source.appId, destination) == null
         val releasedAt = drag.pointer - drag.rootOrigin
         val releaseSpeed = drag.releaseVelocity()
         // Fold Duo: a folder made by dropping one app on another opens right away, like iOS, so its apps and name show.
@@ -847,6 +856,8 @@ fun LauncherScreen(
             destination is DropTarget.Home && source.target is DropTarget.Widget -> model.moveWidgetTo(source.target.index, destination.index)
             destination is DropTarget.Home && folderDropTarget(source.appId, destination.index) != null ->
                 model.addAppToFolder(folderDropTarget(source.appId, destination.index)!!, source.appId!!)
+            dockFolderTarget(source.appId, destination) != null ->
+                model.addAppToFolder(dockFolderTarget(source.appId, destination)!!, source.appId!!)
             // Drop an app on another app, like iOS and Android: the two become a new folder instead of swapping
             // places. Dropping on an existing folder already goes through DropTarget.Folder above.
             destination is DropTarget.Home && mergesAt(source.appId, destination.index) != null -> {
@@ -866,6 +877,7 @@ fun LauncherScreen(
         if (gathered.isNotEmpty() && !cancelled && source.appId != null) {
             val intoFolder = openAfterDrop ?: (destination as? DropTarget.Folder)?.id
                 ?: (destination as? DropTarget.Home)?.let { folderDropTarget(source.appId, it.index) }
+                ?: state.layout.dock.getOrNull((destination as? DropTarget.Dock)?.index ?: -1)?.takeIf { model.folder(it) != null }
             when {
                 intoFolder != null -> model.addAppsToFolder(intoFolder, gathered)
                 destination == DropTarget.Remove -> gathered.forEach { id ->
@@ -911,7 +923,8 @@ fun LauncherScreen(
             openAfterDrop?.let { made -> withFrameNanos { }; delay(FOLDER_OPEN_AFTER_DROP_MS); if (model.folder(made) != null) overlays.folder = made }
             if (!moved && !cancelled) {
                 // A held dock app already shows its menu; only an empty slot opens the app chooser.
-                if (source.target is DropTarget.Dock) { if (source.appId == null) { dockSlot = source.target.index; sheet = "dock" } else overlays.menu = source.appId }
+                if (source.target is DropTarget.Dock) { if (source.appId == null) { dockSlot = source.target.index; sheet = "dock" }
+                    else if (isFolderId(source.appId)) overlays.folder = source.appId else overlays.menu = source.appId }
                 else if (source.target is DropTarget.Widget) { if (focusLock != null) lockNotice++ else { picker.slot = source.target.index; sheet = "widgetActions" } }
                 else if (source.appId?.let(::isFolderId) == true) overlays.folder = source.appId
                 else if (source.folderId == null) overlays.menu = source.appId
@@ -1492,7 +1505,8 @@ fun LauncherScreen(
                         onLaunch = onLaunchFrom, onChoose = { dockSlot = it; sheet = "dock" },
                         magnify = FeatureScopes.on(state.featureScopes, "dockMagnify", state.dockMagnify, screenFor(wide)) &&
                             !LocalReduceMotion.current, leftHanded = state.leftHanded, horizontal = geometry.horizontalDock,
-                        magnifyAmount = TweakOptions.magnifyAmount(state.tweakOptions), magnifyTick = TweakOptions.on(state.tweakOptions, "dockMagnify", "tick")) }
+                        magnifyAmount = TweakOptions.magnifyAmount(state.tweakOptions), magnifyTick = TweakOptions.on(state.tweakOptions, "dockMagnify", "tick"),
+                        folderOf = { state.layout.folder(it) }, onFolder = { overlays.folder = it }) }
                 }
             } }
             // Unfolded, the pager carries the extra left page beside Home, so a row centred on the whole pager lands

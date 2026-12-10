@@ -137,7 +137,8 @@ sealed interface DropTarget {
 }
 
 fun canPlaceInDock(layout: HomeLayout, id: String, capacity: Int = STANDARD_DOCK_SLOTS): Boolean =
-    id.isNotBlank() && !isReservedFolderId(id) && layout.folders.none { id in it.appIds } &&
+    // Fold Duo: a folder can sit in the dock too, as on iPhone.
+    id.isNotBlank() && (!isReservedFolderId(id) || layout.folder(id) != null) && layout.folders.none { id in it.appIds } &&
         (id in layout.dock || layout.dock.any { it == null } || layout.dock.size < capacity)
 
 fun WidgetPlacement.coveredIndices(): Set<Int> {
@@ -484,7 +485,9 @@ fun homeOffer(layout: HomeLayout, id: String): HomeOffer {
 fun removePlacement(layout: HomeLayout, source: DropTarget): HomeLayout = when (source) {
     is DropTarget.Home -> layout.slotAt(source.index)?.takeIf(::isFolderId)?.let { removeFolder(layout, it) }
         ?: layout.withSlot(source.index, null)
-    is DropTarget.Dock -> layout.copy(dock = layout.dock.mapIndexed { i, id -> if (i == source.index) null else id })
+    // A folder taken out of the dock goes as a whole, as one taken off Home does (Fold Duo).
+    is DropTarget.Dock -> layout.dock.getOrNull(source.index)?.takeIf(::isFolderId)?.let { removeFolder(layout, it) }
+        ?: layout.copy(dock = layout.dock.mapIndexed { i, id -> if (i == source.index) null else id })
     is DropTarget.Widget -> layout.copy(widgetPlacements = layout.widgetPlacements.filterNot { it.slot == source.index },
         widgetRestores = layout.widgetRestores.filterNot { it.slot == source.index })
     else -> layout

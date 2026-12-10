@@ -11,10 +11,11 @@ import androidx.compose.ui.geometry.Rect
  * motion pass off and with Reduce Motion too ([rulesApply]). The numbers are starting points to tune on the phone.
  */
 internal object FolderOrRoom {
-    /** The middle: within this share of the icon's width from its center (a circle 64% as wide as the icon). */
-    const val MIDDLE = .32f
-    const val FOLDER_WAIT_MS = 250L
-    const val ROOM_WAIT_MS = 120L
+    /** The middle: within this share of the icon's width from its center (Fold Duo: a circle 92% as wide as the icon). */
+    // Fold Duo: a wider middle and slower room-making, so the app under the finger stays put long enough to make a folder.
+    const val MIDDLE = .46f
+    const val FOLDER_WAIT_MS = 220L
+    const val ROOM_WAIT_MS = 450L
     /** How much bigger than the icon the folder plate grows, and how small the app gets inside it. */
     const val PLATE_GROWTH = .18f
     const val ICON_INSIDE = .86f

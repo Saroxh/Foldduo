@@ -226,11 +226,12 @@ fun decodeLayoutBackup(raw: String, currentApps: List<AppEntry>, currentProfiles
     importedFolders.forEach { folder ->
         require(isFolderId(folder.id) && folder.title.isNotBlank() && folder.appIds.size >= 2)
         require(folder.appIds.none(::isReservedFolderId))
-        require((rawSlots + rawLeadingSlots).count(folder.id::equals) == 1)
     }
     val dockArray = root.getJSONArray("dock")
     require(dockArray.length() in MIN_DOCK_SLOTS..MAX_DOCK_SLOTS)
     val rawDock = List(dockArray.length()) { index -> if (dockArray.isNull(index)) null else dockArray.getString(index) }
+    // Fold Duo: each folder sits once, on Home or in the dock.
+    importedFolders.forEach { folder -> require((rawSlots + rawLeadingSlots + rawDock).count(folder.id::equals) == 1) }
     // The same rules Folio's own saved layout is held to (LauncherModel): an app on Home may also be in the dock, as a fresh setup puts
     // Phone, Chrome and Messages in both, so a backup Folio wrote can always be restored. Everything else still appears once.
     val dockApps = rawDock.filterNotNull()
@@ -255,7 +256,11 @@ fun decodeLayoutBackup(raw: String, currentApps: List<AppEntry>, currentProfiles
         isReservedFolderId(value) -> folderSlot(value)
         else -> importedApp(value)
     } }
-    val dock = rawDock.map { value -> value?.also { require(!isReservedFolderId(it)) }?.let(::importedApp) }
+    val dock = rawDock.map { value -> when {
+        value == null -> null
+        isReservedFolderId(value) -> folderSlot(value)
+        else -> importedApp(value)
+    } }
     var layout = HomeLayout(slots.dropLastWhile { it == null }, dock, folders = folders, leadingSlots = leadingSlots)
     val profileSerials = currentProfiles.mapTo(mutableSetOf(), AppProfile::userSerial)
     val profileIssues = linkedSetOf<String>()
