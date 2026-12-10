@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Un écran d’accueil façon iPhone pour le Galaxy Z Fold 7</b><br>
-  Dynamic Island autour de la caméra, Control Center qui bascule pour de vrai, animations et haptiques d’iOS.
+  Layout iPhone sur l’écran externe, animations, icônes et haptiques d’iOS.
 </p>
 
 <p align="center">
@@ -24,17 +24,15 @@ externe comme sur l’écran interne.
 
 - **Recherche comme sur iOS** : la pilule « Rechercher » au-dessus du dock ouvre Spotlight pour chercher une app,
   au lieu d’ouvrir Google. (L’ancien comportement reste dans Settings › Search.)
-- **Dynamic Island à la caméra** : une petite pilule noire reste toujours autour du trou de caméra, comme sur iPhone,
-  et s’agrandit pour la musique, les appels, les minuteurs et les notifications
-  (Settings › Island › Always Show at the Camera).
-- **Control Center qui agit directement** : Bluetooth, Wi-Fi, données mobiles, mode Avion, Localisation,
-  économie d’énergie et mode sombre se basculent d’un toucher, sans passer par les Paramètres. Android ne laisse plus
-  une app faire ça seule, donc il faut [Shizuku](https://shizuku.rikka.app/) (sans root, démarré par le Débogage sans fil).
-  Sans Shizuku, la tuile ouvre le panneau système comme avant.
+- **Sans Dynamic Island** : retirée partout (caméra, barre latérale, par-dessus les apps).
+- **Control Center d’Android** : le Control Center de Folio est retiré. Toutes les façons de l’ouvrir mènent aux
+  Réglages rapides d’Android. Le Notification Center de Fold Duo reste.
+- **Layout iPhone quand c’est plié** : sur l’écran externe, barre d’état en haut et dock en bas, comme un iPhone.
+  Déplié, l’écran interne garde le layout iPhone Duo (Settings › Status › iPhone Layout When Folded).
 - **Animations d’iOS** : l’écran d’accueil s’enfonce quand une app s’ouvre depuis son icône et revient sur un ressort
-  quand tu reviens, en plus des ressorts iOS du Control Center.
+  quand tu reviens.
 - **Icônes iOS** : toutes les icônes d’apps sont découpées en squircle à coins continus, comme sur iPhone.
-- **Liquid Glass** dans le Control Center et **haptiques iOS** dans toute l’app (`IosHaptics.kt`).
+- **Haptiques iOS** dans toute l’app (`IosHaptics.kt`).
 
 Et tout ce que Folio fait déjà : Notification Center, Spotlight, Today View, Smart Stacks, mode jiggle, dossiers,
 App Library, modes Focus, menus d’appui long façon iOS, thèmes et tweaks inspirés du jailbreak.
@@ -44,14 +42,6 @@ App Library, modes Focus, menus d’appui long façon iOS, thèmes et tweaks ins
 À chaque push sur `main`, le workflow **Build APK** compile un APK debug :
 GitHub › Actions › Build APK › dernier run › Artifacts › `foldduo-apk`. Ouvre l’APK sur le téléphone, autorise
 l’installation, puis appuie sur Accueil et choisis **Fold Duo**.
-
-### Pour les bascules directes du Control Center
-
-1. Installe **Shizuku** depuis le Play Store.
-2. Démarre-le avec **Débogage sans fil** (les étapes sont dans l’app Shizuku).
-3. Ouvre le Control Center de Fold Duo et touche Bluetooth : Shizuku demande l’accès une fois, accepte.
-
-Shizuku doit être redémarré après un redémarrage du téléphone.
 
 ## Compiler
 
