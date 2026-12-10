@@ -225,17 +225,16 @@ internal fun WidgetSlot(id: Int, slot: Int, controller: WidgetController, modifi
             Box(contentAlignment = Alignment.Center) { Text(standIn.label, color = Ink, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
         }
         else {
-            // Fold Duo: an app's widget (Claude, Gmail…) sits on the same frosted card as Home's own widgets, with iOS's rounded
-            // corners. A widget that needs more room than its place gives is laid out at the size it needs and scaled down to fit,
-            // as iOS shrinks a widget to its size class, instead of being cut off.
+            // Fold Duo: an app's widget (Claude, Gmail…) is drawn as its app made it, with nothing behind it (many bring their own
+            // background, and a card behind a short one left an empty box around it), clipped to iOS's rounded corners. A widget that
+            // needs more room than its place gives is laid out at the size it needs and scaled down to fit, instead of being cut off.
             val density = LocalDensity.current
             val needW = info.minWidth / density.density
             val needH = info.minHeight / density.density
             val fit = minOf(1f, if (needW > 0f) maxWidth.value / needW else 1f, if (needH > 0f) maxHeight.value / needH else 1f)
                 .coerceAtLeast(WIDGET_MIN_FIT)
-            val look = LocalGlassLook.current
             val slotW = maxWidth; val slotH = maxHeight
-            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(FolioRadius.PANEL.dp)).background(Glass.copy(alpha = look.widget * .6f)),
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(FolioRadius.PANEL.dp)),
                 contentAlignment = Alignment.Center) {
                 key(id) {
                     AndroidView(factory = { context -> FoldLog.timed("widget views") { controller.host.createView(context, id, info) } },

@@ -31,7 +31,7 @@ inner screen.
   grid, open folders show three columns, and folders can go in the dock.
 - **Gather apps while moving:** while carrying an app, tap other apps with a second finger. They stack under your finger
   with a count, and land together: one after another on Home or in the dock, into a folder, or into a new folder.
-- **App widgets fit in:** widgets from other apps (Claude, Gmail…) sit on Home's frosted card with iOS's rounded corners,
+- **App widgets fit in:** widgets from other apps (Claude, Gmail…) are drawn as their app made them, with iOS's rounded corners,
   and a widget that needs more room than its place is scaled down to fit instead of being cut off.
 - **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
   smooth: background work waits until the animation is over.
