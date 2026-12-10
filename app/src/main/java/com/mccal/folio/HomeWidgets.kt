@@ -344,7 +344,10 @@ internal fun BuiltinWidgetCard(id: Int, slot: Int, opensApp: Boolean = false, on
             ProvideNewsInk {
                 DiscoverWidgetCard(live = opensApp, onOpen = { state ->
                     // Editing, the gallery, or nothing that could be opened: the tap chooses the widget instead.
-                    if (!(opensApp && !edit.active && openDiscoverFromCard(context, state, opener))) onAdd()
+                    // Fold Duo: no Google Discover; the header opens Google News in the browser.
+                    val opened = opensApp && !edit.active && (if (FOLDDUO_DISCOVER) openDiscoverFromCard(context, state, opener)
+                        else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(FOLDDUO_NEWS_URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess)
+                    if (!opened) onAdd()
                 })
             }
         }

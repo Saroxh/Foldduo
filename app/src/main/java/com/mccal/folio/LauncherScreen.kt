@@ -165,7 +165,7 @@ fun LauncherScreen(
     onShowWelcome: () -> Unit = {},
     onShowWhatsNew: () -> Unit = {},
 ) {
-    if (simpleHomeShown(state, model, homeRequests, onLaunch)) return // Simple Mode draws its own Home (SimpleHome.kt)
+    if (FOLDDUO_SIMPLE && simpleHomeShown(state, model, homeRequests, onLaunch)) return // Simple Mode draws its own Home (SimpleHome.kt)
     val cancelLabel = stringResource(R.string.cancel)
     val swappedApps = LocalSwappedApps.current
     var sheet by rememberSaveable { mutableStateOf("") }
@@ -317,11 +317,12 @@ fun LauncherScreen(
     // The page left of Home is Folio's Today View, Google Discover when chosen and available, or nothing at all.
     // When the Google app refuses to serve Discover (see DiscoverAvailability) the choice shows Today View instead of an error page.
     val discoverContext = androidx.compose.ui.platform.LocalContext.current
-    remember { DiscoverAvailability.load(discoverContext) }
-    val discoverRefused by DiscoverAvailability.refused.collectAsStateWithLifecycle()
-    LaunchedEffect(state.leftPage) { if (state.leftPage == "DISCOVER") DiscoverAvailability.refresh(discoverContext) }
+    // Fold Duo: no Google Discover (FOLDDUO_DISCOVER); a saved Discover choice shows the Today View.
+    if (FOLDDUO_DISCOVER) remember { DiscoverAvailability.load(discoverContext) }
+    val discoverRefused = if (FOLDDUO_DISCOVER) DiscoverAvailability.refused.collectAsStateWithLifecycle().value else true
+    if (FOLDDUO_DISCOVER) LaunchedEffect(state.leftPage) { if (state.leftPage == "DISCOVER") DiscoverAvailability.refresh(discoverContext) }
     val todayMode = state.leftPage == "TODAY" || (state.leftPage == "DISCOVER" && discoverRefused)
-    val discoverMode = state.leftPage == "DISCOVER" && !discoverRefused
+    val discoverMode = FOLDDUO_DISCOVER && state.leftPage == "DISCOVER" && !discoverRefused
     // Only Discover hosted beside Home reads the recorded Home layer.
     val hostedDiscover = discoverMode && DiscoverBounds.available
     val currentTodayMode by rememberUpdatedState(todayMode)

@@ -433,9 +433,10 @@ internal fun DiscoverWidgetCard(live: Boolean, onOpen: (DiscoverCardState) -> Un
     val googleInstalled = remember { context.packageManager.getLaunchIntentForPackage(DiscoverClient.GOOGLE_PACKAGE) != null }
     val refused by DiscoverAvailability.refused.collectAsStateWithLifecycle()
     // The gallery shows the card as it starts, not as this phone's Google app answers.
-    val state = if (live) discoverCardState(googleInstalled, refused) else DiscoverCardState.READY
+    // Fold Duo: the stories come from the news feeds themselves, so the card never waits on the Google app or Discover.
+    val state = if (live && FOLDDUO_DISCOVER) discoverCardState(googleInstalled, refused) else DiscoverCardState.READY
     // With no Google app the answer is never used (no Google app beats a refusal), so the card does not ask.
-    if (live && googleInstalled) LaunchedEffect(Unit) { DiscoverAvailability.refreshIfStale(context) }
+    if (FOLDDUO_DISCOVER && live && googleInstalled) LaunchedEffect(Unit) { DiscoverAvailability.refreshIfStale(context) }
     // Read once before the first frame, so saved stories draw at once. Idempotent, so a recomposition that repeats it is harmless.
     remember(context) { DiscoverNews.ensureLoaded(context); true }
     val saved by DiscoverNews.state.collectAsStateWithLifecycle()

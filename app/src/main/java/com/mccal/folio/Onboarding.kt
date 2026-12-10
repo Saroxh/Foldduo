@@ -74,7 +74,7 @@ internal fun Onboarding(isDefaultHome: Boolean, onMakeDefault: () -> Unit, onSha
     val androidStart = state?.startingPoint() == StartingPoint.ANDROID
     val optionalAccess = remember { OptionalAccess.found { pkg -> runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess } }
     // Simple Mode's branch (SimpleSetup.kt), only where its gate is open. A restart in the middle of it comes back into it.
-    val simpleOpen = remember { FeatureGate.SIMPLE_MODE.isOpen(context) }
+    val simpleOpen = FOLDDUO_SIMPLE && remember { FeatureGate.SIMPLE_MODE.isOpen(context) }
     var simpleBranch by rememberSaveable { mutableStateOf(simpleSetupBranch(simpleOpen,
         runCatching { prefs.getString(STEP_KEY, null) }.getOrNull() in SimpleSetupPages.all)) }
     val simpleChoices = remember { SimpleSetupChoices(prefs) }

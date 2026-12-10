@@ -31,6 +31,8 @@ internal object FoldDuoCuts {
             // The Lock Cover is gone (Fold Duo), and so is its page.
             page == CustomizationPage.LOCK || title == R.string.lock_cover ||
             // No Market or Tweaks pages either; the Duo fold animation stays (FOLD_TWEAK).
+            (!FOLDDUO_SCREENSHOT_MODE && (page == CustomizationPage.SCREENSHOT_SWAP || title == R.string.screenshot_mode || title == R.string.screenshot_swap_apps)) ||
+            (!FOLDDUO_DISCOVER && title == R.string.google_discover) ||
             (!FOLDDUO_MARKET && (page in marketPages || title == R.string.market || title == R.string.tweaks || title == R.string.tweak_library))
 
     /** Whether a request for [panel] may draw Fold Duo's own panel, or must go to Android's. */
@@ -57,3 +59,15 @@ internal const val FOLDDUO_SIDE_ISLAND = true
 
 /** Fold Duo: no Market or Tweak Library. Only the Duo fold animation (Duet) is kept, always installed. */
 internal const val FOLDDUO_MARKET = false
+
+/** Fold Duo: no Google Discover feed; the left page is the Today View. */
+internal const val FOLDDUO_DISCOVER = false
+
+/** Fold Duo: where the news card's header goes now that Discover is gone. */
+internal const val FOLDDUO_NEWS_URL = "https://news.google.com/"
+
+/** Fold Duo: no Simple Mode. */
+internal const val FOLDDUO_SIMPLE = false
+
+/** Fold Duo: no Screenshot Mode. */
+internal const val FOLDDUO_SCREENSHOT_MODE = false

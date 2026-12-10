@@ -102,13 +102,7 @@
         android:enableOnBackInvokedCallback="true">
         <property android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED" android:value="true" />
         <property android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_ALLOW_SYSTEM_OVERRIDE" android:value="false" />
-        <activity android:name=".DiscoverActivity" android:exported="false"
-            android:theme="@style/Theme.Duo.Discover"
-            android:taskAffinity="com.mccal.folio.discover" android:excludeFromRecents="true"
-            android:resizeableActivity="true" />
-        <activity android:name=".DiscoverFeedActivity" android:theme="@style/Theme.Duo.Discover" android:exported="false" android:resizeableActivity="true" />
-        <activity android:name=".LiveDiscoverActivity" android:theme="@style/Theme.Duo.LiveDiscover"
-            android:exported="false" android:resizeableActivity="true" />
+        <!-- Fold Duo: no Google Discover, so none of its activities (DiscoverActivity, DiscoverFeedActivity, LiveDiscoverActivity). -->
         <service android:name=".DuneWallpaperService" android:label="@string/label_dune_wallpaper"
             android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>

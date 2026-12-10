@@ -577,11 +577,11 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         // This used to ask for the screen to be rebuilt, through a cast that was always null in a
                         // sheet, so it never happened — and the pager has been following the page count from state
                         // on its own ever since. Restarting here would now throw you out of Settings to say so.
-                        IosSegmented(listOf("TODAY" to stringResource(R.string.today_view), "DISCOVER" to stringResource(R.string.google_discover), "NONE" to stringResource(R.string.none)), state.leftPage,
+                        IosSegmented(listOfNotNull("TODAY" to stringResource(R.string.today_view), ("DISCOVER" to stringResource(R.string.google_discover)).takeIf { FOLDDUO_DISCOVER }, "NONE" to stringResource(R.string.none)), state.leftPage,
                             { model.setLeftPage(it) }, Modifier.padding(vertical = FolioSpace.SNUG.dp), tag = "left-page")
                         CardNote(if (state.leftPage == "NONE") stringResource(R.string.nothing_to_the_left_of_home_swiping_righ)
                             else stringResource(R.string.today_view_is_iphone_s_widget_page_searc))
-                        if (state.leftPage == "DISCOVER") {
+                        if (FOLDDUO_DISCOVER && state.leftPage == "DISCOVER") {
                             // Asked when the choice is made or the page opens, so the answer is here before anyone swipes right and meets an error.
                             val probeContext = androidx.compose.ui.platform.LocalContext.current
                             val discoverRefused by DiscoverAvailability.refused.collectAsStateWithLifecycle()
@@ -1055,7 +1055,8 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                     )
                 }
                 CustomizationPage.ADVANCED -> {
-                    SettingsCard(stringResource(R.string.screenshot_mode)) {
+                    // Fold Duo: no Screenshot Mode (FOLDDUO_SCREENSHOT_MODE).
+                    if (FOLDDUO_SCREENSHOT_MODE) SettingsCard(stringResource(R.string.screenshot_mode)) {
                         val screenshot by ScreenshotMode.on.collectAsStateWithLifecycle()
                         SettingsSwitch(stringResource(R.string.screenshot_mode), screenshot, ScreenshotMode::set, "screenshot-mode-switch")
                         CardNote(stringResource(R.string.for_sharing_your_setup_folio_shows_9_41))
@@ -1192,7 +1193,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                 CustomizationPage.SUPPORTER -> SupporterPage(onSoftwareUpdate = { onPage(CustomizationPage.SOFTWARE_UPDATE) })
                 CustomizationPage.SYSTEM_BRIDGE -> SystemBridgePage()
                 // The model's apps, not the sheet's state: Home's state is disguised while Screenshot Mode is on.
-                CustomizationPage.SCREENSHOT_SWAP -> ScreenshotSwapPage(model.state.collectAsStateWithLifecycle().value.apps)
+                CustomizationPage.SCREENSHOT_SWAP -> if (FOLDDUO_SCREENSHOT_MODE) ScreenshotSwapPage(model.state.collectAsStateWithLifecycle().value.apps)
                 // The real apps for the same reason: in Screenshot Mode the editor should name the apps it changes.
                 CustomizationPage.LIBRARY_CATEGORIES -> LibraryCategoriesPage(state.libraryOrganization, model)
                 CustomizationPage.ICON_ACTIONS -> IconActionsSettingsPage(model.state.collectAsStateWithLifecycle().value.apps, state.iconActions, model::setIconActions, model::setAllIconActions)

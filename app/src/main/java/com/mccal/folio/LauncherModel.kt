@@ -2336,7 +2336,7 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         focusModes = focusModesFromJson(j.optJSONArray("focusModes")),
         activeFocus = j.optString("activeFocus").takeIf { it.isNotEmpty() },
         // Fold Duo: read from a key of its own, so a phone that had Google Discover on the left starts on iOS's Today View.
-        leftPage = j.optString("leftPageFD", "TODAY").takeIf { it in setOf("TODAY", "DISCOVER", "NONE") } ?: "TODAY",
+        leftPage = j.optString("leftPageFD", "TODAY").takeIf { it in setOf("TODAY", "NONE") || (FOLDDUO_DISCOVER && it == "DISCOVER") } ?: "TODAY",
         todaySuggestions = j.optBoolean("todaySuggestions", true),
         todayUnfolded = j.optString("todayUnfolded", "PAGE").takeIf { it in setOf("PAGE", "BESIDE", "OFF") } ?: "PAGE",
         unfoldedSeamlessGap = j.optBoolean("unfoldedSeamlessGap", true),

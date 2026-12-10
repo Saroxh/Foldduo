@@ -953,6 +953,7 @@ class MainActivity : ComponentActivity() {
       catch (_: SecurityException) { false }
 
     private fun openDiscover() {
+        if (!FOLDDUO_DISCOVER) return
         if (DiscoverEmbedding.supported(this)) {
             if (openingDiscover) return
             openingDiscover = true
