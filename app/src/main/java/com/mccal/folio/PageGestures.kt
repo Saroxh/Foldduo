@@ -106,6 +106,10 @@ internal fun Modifier.onePageGestures(
     /** False for touches that belong to another control (e.g. the page scrubber) and must not page Home. */
     canStartGesture: (Offset) -> Boolean = { true },
     onDownwardSwipe: ((ShadePanel) -> Unit)? = null,
+    /** Fold Duo: a swipe up on Home (opens Claude). */
+    onUpwardSwipe: (() -> Unit)? = null,
+    /** Where a swipe up may start: not on an icon, whose own swipe up (Icon Actions, a folder's first app) comes first. */
+    canStartUpwardSwipe: (Offset) -> Boolean = { true },
     onLeadingOverscroll: (() -> Unit)? = null,
     /** New motion: whether the first page stretches past its edge (not while Discover opens from there). */
     leadingStretch: Boolean = true,
@@ -114,6 +118,8 @@ internal fun Modifier.onePageGestures(
     val currentCanStartDownwardSwipe by rememberUpdatedState(canStartDownwardSwipe)
     val currentCanStartGesture by rememberUpdatedState(canStartGesture)
     val currentDownwardSwipe by rememberUpdatedState(onDownwardSwipe)
+    val currentUpwardSwipe by rememberUpdatedState(onUpwardSwipe)
+    val currentCanStartUpwardSwipe by rememberUpdatedState(canStartUpwardSwipe)
     val currentLeadingOverscroll by rememberUpdatedState(onLeadingOverscroll)
     val currentLeadingStretch by rememberUpdatedState(leadingStretch)
     // New motion's pager feel: catching a settling page is feedback, so it stays under Reduce Motion; the rubber band
@@ -186,7 +192,10 @@ internal fun Modifier.onePageGestures(
                                     // but must not trigger a vertical system action on finger-up.
                                     val openDownward = change.pressed && distance.y > 0f && currentDownwardSwipe != null &&
                                         currentCanStartDownwardSwipe(down.position)
-                                    cancelReason = if (openDownward) "downward_action" else "vertical_axis"
+                                    val openUpward = change.pressed && distance.y < 0f && currentUpwardSwipe != null &&
+                                        currentCanStartUpwardSwipe(down.position)
+                                    cancelReason = if (openDownward) "downward_action" else if (openUpward) "upward_action" else "vertical_axis"
+                                    if (openUpward) { change.consume(); currentUpwardSwipe?.invoke() }
                                     if (openDownward) {
                                         change.consume()
                                         currentDownwardSwipe?.invoke(shadePanelForStart(down.position.x, down.position.y, size.width.toFloat(),

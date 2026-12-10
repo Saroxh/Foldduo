@@ -155,7 +155,9 @@ internal fun AppLibrary(
     var libraryWidth by remember { mutableStateOf(360.dp) }
     var libraryLeft by remember { mutableFloatStateOf(0f) }
     val hinge = LocalHinge.current
-    val split = if (!revamp || editing || !state.libraryCategories) null else with(density) {
+    // Fold Duo: the library is Android's app drawer, every app in one A to Z grid (FOLDDUO_APP_DRAWER), with search on top.
+    val drawer = FOLDDUO_APP_DRAWER && !editing
+    val split = if (!revamp || editing || !state.libraryCategories || drawer) null else with(density) {
         val left = libraryLeft
         val fold = hinge?.takeIf { it.vertical }
         librarySplit(libraryWidth.toPx(), minPane = LIBRARY_PANE_DP.dp.toPx(), gap = FolioSpace.LARGE.dp.toPx(),
@@ -163,8 +165,8 @@ internal fun AppLibrary(
     }
     val folded = hinge?.vertical == true && split != null && with(density) { hinge.startPx - libraryLeft in 0f..libraryWidth.toPx() }
     // On one list (the cover), a tap in the empty search field shows A to Z in place of the tiles; Cancel or Back brings them back.
-    val tappedAz = revamp && searchFocused && split == null && state.libraryCategories && !editing && query.isBlank()
-    val browsing = state.libraryCategories && !editing && query.isBlank() && !tappedAz
+    val tappedAz = revamp && searchFocused && split == null && state.libraryCategories && !editing && query.isBlank() && !drawer
+    val browsing = state.libraryCategories && !editing && query.isBlank() && !tappedAz && !drawer
     val showCancel = revamp && !editing && (searchFocused || query.isNotEmpty())
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val cancel: () -> Unit = { onQuery(""); focusManager.clearFocus(); keyboard?.hide() }
@@ -253,6 +255,18 @@ internal fun AppLibrary(
     }
     /** The A to Z rows. */
     fun androidx.compose.foundation.lazy.LazyListScope.azItems() {
+        // Fold Duo: no search typed, the drawer's grid of icons with their names, A to Z, as Android's app list.
+        if (drawer && query.isBlank()) {
+            val columns = (libraryWidth.value / DRAWER_CELL_DP).toInt().coerceIn(4, 8)
+            items(groups.values.flatten().chunked(columns), key = { "drawer-" + it.first().id }) { cells ->
+                Row(Modifier.fillMaxWidth().padding(bottom = FolioSpace.MEDIUM.dp)) {
+                    cells.forEach { app -> Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                        DrawerAppTile(app, drag, page, ink, appOptionsLabel, onLaunchFrom, onActions) } }
+                    repeat(columns - cells.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            return
+        }
         groups.forEach { (letter, entries) ->
             stickyHeader(key = "heading-$letter") { heading(letter) }
             items(entries, key = { it.id }) { app -> row(app, resultLabels[app.id], 2) }
@@ -378,7 +392,7 @@ internal fun AppLibrary(
                     }
                     else -> {
                         // One list: the A to Z list gets its letter index whenever it shows (gate open), and keeps the index's width clear.
-                        val indexed = revamp && !editing && !browsing
+                        val indexed = revamp && !editing && !browsing && !(drawer && query.isBlank())
                         val content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
                             listTop()
                             if (browsing && categorized.isNotEmpty()) tiles(libraryWidth.value)
@@ -395,6 +409,31 @@ internal fun AppLibrary(
                 }
             }
         }
+    }
+}
+
+/** Fold Duo: how wide one column of the app drawer's grid is, at most; a wider library gets more columns. */
+private const val DRAWER_CELL_DP = 84f
+
+/** Fold Duo: one app in the drawer's grid: its icon and name. A tap opens it, holding it picks it up or shows its menu. */
+@Composable
+private fun DrawerAppTile(app: AppEntry, drag: HomeDragState?, page: Int?, ink: Color, appOptionsLabel: String,
+    onLaunchFrom: (AppEntry, android.graphics.Rect?) -> Unit, onActions: (AppEntry) -> Unit) {
+    val launchBounds = remember { android.graphics.Rect() }
+    val iconPlace = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val click = {
+        iconPlace[0]?.takeIf { it.isAttached }?.let { launchBounds.set(it.boundsInWindow().toAndroidBounds()) }
+        onLaunchFrom(app, launchBounds)
+    }
+    Column(Modifier.widthIn(max = DRAWER_CELL_DP.dp).then(if (drag != null) Modifier.dropRegion(drag, DropTarget.Library(app.id), app.id, page) else Modifier)
+        .iconBoundsOnPress(app.id) { iconPlace[0] }.clip(RoundedCornerShape(FolioRadius.CARD.dp)).testTag("drawer-app-${app.id}")
+        .then(if (drag == null) Modifier.combinedClickable(onClick = click, onLongClick = { onActions(app) })
+            else Modifier.clickable(onClick = click).semantics { onLongClick(appOptionsLabel) { onActions(app); true } })
+        .padding(vertical = FolioSpace.SNUG.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        AppIcon(app, null, Modifier.size(54.dp).onGloballyPositioned { iconPlace[0] = it })
+        Spacer(Modifier.height(FolioSpace.TINY.dp))
+        Text(app.label, color = ink, fontSize = FolioType.FOOTNOTE.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

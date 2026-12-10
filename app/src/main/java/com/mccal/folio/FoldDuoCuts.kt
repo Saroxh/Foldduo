@@ -38,3 +38,9 @@ internal const val SWAP_ON_MOVE = true
 
 /** Fold Duo: weather and other measures in metric (°C), even with a US English phone. */
 internal const val FOLDDUO_METRIC = true
+
+/** Fold Duo: the App Library is Android's app drawer: every app in one A to Z grid of icons, no category tiles. */
+internal const val FOLDDUO_APP_DRAWER = true
+
+/** Fold Duo: a swipe up on a Home page opens Claude. */
+internal const val FOLDDUO_SWIPE_UP_CLAUDE = true

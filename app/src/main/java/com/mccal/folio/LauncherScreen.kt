@@ -1274,6 +1274,11 @@ fun LauncherScreen(
                     }
                     else launcherActivity.openSystemShade(panel)
                 },
+                // Fold Duo: a swipe up on a Home page opens Claude.
+                onUpwardSwipe = if (FOLDDUO_SWIPE_UP_CLAUDE) ({ if (pager.currentPage in 0 until homePages && ClaudeWidgetActions.installed(launcherActivity)) {
+                    haptic.perform(FolioHaptic.Open); ClaudeWidgetActions.open(launcherActivity, ClaudeWidgetActions.Kind.CHAT) } }) else null,
+                canStartUpwardSwipe = { point -> pager.currentPage in 0 until homePages && !homeEdit.active &&
+                    drag.hit(point + gestureOriginInRoot, eligibleDragPages)?.let { it.appId != null || it.widgetId != null } != true },
                 onLeadingOverscroll = if (firstHome == 0 && discoverMode) onDiscover else null,
                 // Discover opens with a pull from the first page (and is a live window when it is a page), so that
                 // edge keeps today's stop.
