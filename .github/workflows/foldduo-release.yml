@@ -1,7 +1,7 @@
 # Fold Duo: adding release-notes/<version>.md on main builds the APK and publishes it as the GitHub release
 # foldduo-v<version>, with that file as the notes. A version that already has a release is left alone.
-# The APK is the debug build, signed with the same cached debug key as Build APK, so a release installs over an APK
-# from Build APK and the other way round.
+# The APK is the optimized "fast" build (R8, not debuggable), signed with the same cached debug key as Build APK, so a
+# release installs over an APK from Build APK and the other way round.
 name: Fold Duo release
 
 on:
@@ -43,7 +43,7 @@ jobs:
           key: foldduo-debug-keystore-v1
       - name: Build
         if: steps.version.outputs.exists == 'false'
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew :app:assembleFast
       - name: Publish the release
         if: steps.version.outputs.exists == 'false'
         shell: bash
@@ -52,7 +52,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           apk="FoldDuo-${VERSION}.apk"
-          cp app/build/outputs/apk/debug/*.apk "$apk"
+          cp app/build/outputs/apk/fast/*.apk "$apk"
           sha256sum "$apk" | tee "$apk.sha256"
           gh release create "foldduo-v${VERSION}" "$apk" "$apk.sha256" --target "$GITHUB_SHA" \
             --title "Fold Duo ${VERSION}" --notes-file "release-notes/${VERSION}.md" --latest

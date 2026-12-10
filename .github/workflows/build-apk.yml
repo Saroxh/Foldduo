@@ -1,6 +1,7 @@
 # Builds an APK to install, on every push to main or a claude/ branch, and on demand (Actions › Build APK › Run workflow).
-# Only the debug build: no tests and no lint, so a red check in CI never keeps the APK from being made.
-# It installs as "Fold Duo" (amber icon). Download it from the run's Artifacts (foldduo-apk).
+# The "fast" build: optimized like a release (R8, not debuggable) but signed with the shared debug key, so it installs
+# over earlier Fold Duo APKs and keeps the layout. No tests and no lint, so a red check in CI never keeps the APK from
+# being made. Download it from the run's Artifacts (foldduo-apk).
 name: Build APK
 
 on:
@@ -32,11 +33,11 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: foldduo-debug-keystore-v1
-      - name: Debug build
+      - name: Optimized build
         shell: bash
         run: |
           set -o pipefail
-          ./gradlew :app:assembleDebug 2>&1 | tee build.log
+          ./gradlew :app:assembleFast 2>&1 | tee build.log
       - name: Show compile errors
         if: failure()
         shell: bash
@@ -47,6 +48,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: foldduo-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/fast/*.apk
           if-no-files-found: error
           retention-days: 30
