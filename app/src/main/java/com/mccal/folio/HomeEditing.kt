@@ -208,6 +208,12 @@ fun dropApp(layout: HomeLayout, id: String, target: DropTarget, appRows: Int = M
                             slots = layout.slots.map { it?.takeUnless(id::equals) }.dropLastWhile { it == null },
                             dock = layout.dock.map { it?.takeUnless(id::equals) })
                     }
+                    if (SWAP_ON_MOVE) {
+                        cells[sourceLocal] = cells[targetLocal]; cells[targetLocal] = id
+                        return layout.copy(leadingSlots = cells,
+                            slots = layout.slots.map { it?.takeUnless(id::equals) }.dropLastWhile { it == null },
+                            dock = layout.dock.map { it?.takeUnless(id::equals) })
+                    }
                     val usable = (minOf(sourceLocal, targetLocal)..maxOf(sourceLocal, targetLocal)).filterNot { it in blockedLocal }
                     val from = usable.indexOf(sourceLocal); val to = usable.indexOf(targetLocal)
                     if (from < 0 || to < 0) return layout
@@ -236,6 +242,8 @@ fun dropApp(layout: HomeLayout, id: String, target: DropTarget, appRows: Int = M
             when {
                 source == target.index -> Unit
                 source >= 0 && !occupied -> { slots[source] = null; slots[target.index] = id }
+                // Fold Duo: the app it lands on takes its old place, and nothing else moves.
+                source >= 0 && SWAP_ON_MOVE -> { slots[source] = slots[target.index]; slots[target.index] = id }
                 source >= 0 -> {
                     val usable = (minOf(source, target.index)..maxOf(source, target.index)).filterNot(::unusable)
                     val from = usable.indexOf(source)
@@ -274,6 +282,7 @@ fun dropApp(layout: HomeLayout, id: String, target: DropTarget, appRows: Int = M
             when {
                 source == target.index -> Unit
                 source >= 0 && !occupied -> { dock[source] = null; dock[target.index] = id }
+                source >= 0 && SWAP_ON_MOVE -> { dock[source] = dock[target.index]; dock[target.index] = id }
                 source >= 0 -> { dock.removeAt(source); dock.add(target.index, id) }
                 !occupied -> dock[target.index] = id
                 else -> {

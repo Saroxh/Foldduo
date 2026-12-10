@@ -17,3 +17,6 @@ internal object FoldDuoCuts {
 
 /** Fold Duo: no Discover (compass) button beside the Search pill; the page to the left of Home is a swipe away, as on iOS. */
 internal const val FOLDDUO_DISCOVER_BUTTON = false
+
+/** Fold Duo: moving an app onto another one swaps the two; nothing else on the page shifts. */
+internal const val SWAP_ON_MOVE = true
