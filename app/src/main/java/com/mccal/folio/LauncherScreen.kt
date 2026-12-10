@@ -836,6 +836,8 @@ fun LauncherScreen(
             !(destination is DropTarget.Home && (folderDropTarget(source.appId, destination.index) != null || mergesAt(source.appId, destination.index) != null))
         val releasedAt = drag.pointer - drag.rootOrigin
         val releaseSpeed = drag.releaseVelocity()
+        // Fold Duo: a folder made by dropping one app on another opens right away, like iOS, so its apps and name show.
+        var openAfterDrop: String? = null
         val changed = when {
             source.folderId != null && destination is DropTarget.Folder ->
                 model.addAppToFolder(destination.id, source.appId ?: "")
@@ -847,9 +849,14 @@ fun LauncherScreen(
                 model.addAppToFolder(folderDropTarget(source.appId, destination.index)!!, source.appId!!)
             // Drop an app on another app, like iOS and Android: the two become a new folder instead of swapping
             // places. Dropping on an existing folder already goes through DropTarget.Folder above.
-            destination is DropTarget.Home && mergesAt(source.appId, destination.index) != null ->
-                (model.createFolder(source.appId!!, mergesAt(source.appId, destination.index)!!, destination.index, newFolderTitle) != null)
-                    .also { if (it) undoNote = UndoNote(model.state.value.editRevision, R.string.folder_created) }
+            destination is DropTarget.Home && mergesAt(source.appId, destination.index) != null -> {
+                val target = mergesAt(source.appId, destination.index)!!
+                // Named after the kind of apps in it, as iOS does ("Social", "Games"…), not a plain "Folder".
+                val title = iosFolderTitle(recoveryContext, appsById[source.appId], appsById[target], newFolderTitle)
+                val made = model.createFolder(source.appId!!, target, destination.index, title)
+                if (made != null) { undoNote = UndoNote(model.state.value.editRevision, R.string.folder_created); openAfterDrop = made }
+                made != null
+            }
             destination != null && source.appId != null -> model.applyDrop(source.appId, destination)
             else -> false
         }
@@ -874,6 +881,8 @@ fun LauncherScreen(
             if (!lands) drag.landing.drop()
             withFrameNanos { }
             pager.scrollToPage(if (returnToLibrary) model.state.value.homePages else page.coerceIn(0, model.state.value.homePages - 1))
+            // The new folder's icon has to be on screen first, so the folder opens out of it.
+            openAfterDrop?.let { made -> withFrameNanos { }; delay(FOLDER_OPEN_AFTER_DROP_MS); if (model.folder(made) != null) overlays.folder = made }
             if (!moved && !cancelled) {
                 // A held dock app already shows its menu; only an empty slot opens the app chooser.
                 if (source.target is DropTarget.Dock) { if (source.appId == null) { dockSlot = source.target.index; sheet = "dock" } else overlays.menu = source.appId }

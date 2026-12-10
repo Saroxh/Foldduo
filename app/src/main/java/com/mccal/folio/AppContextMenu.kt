@@ -317,16 +317,20 @@ internal fun AppContextMenu(
                 // iOS keeps context menus short: the less common actions sit behind "More".
                 if (!more) MenuRow(stringResource(R.string.more), Icons.Rounded.MoreHoriz) { more = true }
                 else {
-                    if (lockedBy == null) MenuRow(if (hasFolders) stringResource(R.string.add_to_folder) else stringResource(R.string.create_folder), Icons.Rounded.CreateNewFolder) { onCreateFolder() }
-                    onWidgets?.let { MenuDivider(); MenuRow(stringResource(R.string.widgets), Icons.Rounded.Widgets) { it() } }
-                    onStack?.let { MenuDivider(); MenuRow(stringResource(R.string.stack_apps), Icons.Rounded.Layers) { it() } }
+                    // Fold Duo: as on iPhone, folders are made by dropping an app on another one, not from this menu.
+                    if (lockedBy == null && FOLDERS_FROM_MENU) MenuRow(if (hasFolders) stringResource(R.string.add_to_folder) else stringResource(R.string.create_folder), Icons.Rounded.CreateNewFolder) { onCreateFolder() }
+                    // A divider only between rows: the rows above already end with one.
+                    var rowAbove = lockedBy == null && FOLDERS_FROM_MENU
+                    onWidgets?.let { if (rowAbove) MenuDivider(); rowAbove = true; MenuRow(stringResource(R.string.widgets), Icons.Rounded.Widgets) { it() } }
+                    onStack?.let { if (rowAbove) MenuDivider(); rowAbove = true; MenuRow(stringResource(R.string.stack_apps), Icons.Rounded.Layers) { it() } }
                     // Screenshot Mode: Rename and Edit Icon would change the real app under the stand-in's name.
                     if (app.iconFrom == null) {
-                        MenuDivider()
+                        if (rowAbove) MenuDivider()
+                        rowAbove = true
                         MenuRow(stringResource(R.string.rename), Icons.Rounded.DriveFileRenameOutline) { onRename() }
                         onEditIcon?.let { MenuDivider(); MenuRow(stringResource(R.string.edit_icon), Icons.Rounded.Palette) { it() } }
                     }
-                    MenuDivider()
+                    if (rowAbove) MenuDivider()
                     MenuRow(if (hidden) stringResource(R.string.show_in_app_library) else stringResource(R.string.hide_from_app_library), if (hidden) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff) { onToggleHidden() }
                     categoryChoice?.let {
                         MenuDivider()
