@@ -13,6 +13,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.stateDescription
@@ -85,7 +86,7 @@ internal sealed interface IslandContent {
  * symmetric around the camera; tapping opens a separate card underneath so the pill never moves.
  */
 @Composable
-internal fun CutoutIsland(activity: IslandActivity?, eventsOff: Set<String> = emptySet(), onOpen: (IslandActivity) -> Unit) {
+internal fun CutoutIsland(activity: IslandActivity?, eventsOff: Set<String> = emptySet(), idlePill: Boolean = false, onOpen: (IslandActivity) -> Unit) {
     val islandStrings = androidx.compose.ui.platform.LocalContext.current.strings()
     val view = LocalView.current
     val density = LocalDensity.current
@@ -160,9 +161,14 @@ internal fun CutoutIsland(activity: IslandActivity?, eventsOff: Set<String> = em
         if (!upright) IslandEvents.noticeIslands++
         onDispose { if (!upright) IslandEvents.noticeIslands-- }
     }
-    if (content == null || windowWidth <= 0) return
+    // Fold Duo: with the idle pill on, the island stays around the camera even with nothing to show, like iPhone's.
+    if ((content == null && !idlePill) || windowWidth <= 0) return
+    // The last thing shown, so its glyphs can fade out while the pill shrinks back to rest.
+    var lastContent by remember { mutableStateOf<IslandContent?>(null) }
+    if (content != null) SideEffect { lastContent = content }
+    val islandName = stringResource(R.string.dynamic_island)
     if (upright) {
-        VerticalIsland(content, cutout!!, side!!, windowWidth, windowHeight, onOpen = onOpen,
+        if (content != null) VerticalIsland(content, cutout!!, side!!, windowWidth, windowHeight, onOpen = onOpen,
             onMessage = { m -> eventVisible = null; IslandListenerService.openKey(context, m.key, m.packageName) })
         return
     }
@@ -209,8 +215,14 @@ internal fun CutoutIsland(activity: IslandActivity?, eventsOff: Set<String> = em
         // anchored to the camera like the real Dynamic Island.
         val morph = if (reduceMotion) snap() else FolioMotion.spring<Dp>(FolioMotion.scaled(.74f to Spring.StiffnessMediumLow, speed))
         val rollingWidth = (geometry.camW + 240f).coerceAtMost(windowWidth.toDp().value - 24f).dp
-        val pillWidth = if (isRollingMessage) rollingWidth else geometry.widthFor(content).dp
-        val width by animateDpAsState(if (open) cardW else pillWidth, morph, label = "island-width")
+        // At rest the pill is about as wide as iPhone's (126 x 37 pt), always wrapping the camera.
+        val idleWidth = maxOf(geometry.wrapW + geometry.pillH, geometry.pillH * 3.3f).coerceAtMost(geometry.maxW).dp
+        val pillWidth = if (isRollingMessage) rollingWidth else content?.let { geometry.widthFor(it).dp } ?: idleWidth
+        // Starts at the resting width, so the first activity grows out of the pill instead of popping in at full size.
+        val widthAnim = remember { androidx.compose.animation.core.Animatable(idleWidth, Dp.VectorConverter) }
+        val widthTarget = if (open) cardW else pillWidth
+        LaunchedEffect(widthTarget, reduceMotion) { if (reduceMotion) widthAnim.snapTo(widthTarget) else widthAnim.animateTo(widthTarget, morph) }
+        val width = widthAnim.value
         // Advanced island: the color applies only off a real camera hole, and a squarer corner never goes under the hole's own curve.
         val wraps = IslandStyle.wrapsRealCamera(custom, camera, reportedCutout, windowWidth, windowHeight)
         val colored = IslandStyle.colorApplies(wraps, open)
@@ -313,7 +325,7 @@ internal fun CutoutIsland(activity: IslandActivity?, eventsOff: Set<String> = em
                 })
             // Polite, so a notice or a new activity is read when it appears rather than only when found (A11Y-7).
             .semantics {
-                contentDescription = describe(content, islandStrings); liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                contentDescription = content?.let { describe(it, islandStrings) } ?: islandName; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
                 stateLabel?.let { stateDescription = it }
                 if (customGestures) {
                     // Every action a gesture is set to is also a plain TalkBack action (the tap is the click).
@@ -344,7 +356,9 @@ internal fun CutoutIsland(activity: IslandActivity?, eventsOff: Set<String> = em
                         IslandListenerService.openKey(context, message.key, message.packageName)
                     }
                 }
-                else Box(Modifier.width(geometry.widthFor(content).dp).height(pillH)) { IslandPillContent(content, geometry.wrapW.dp, pillH) }
+                else androidx.compose.animation.AnimatedVisibility(content != null, enter = fadeIn(tween(IslandStyle.scaledMs(220, speed))), exit = fadeOut(tween(IslandStyle.scaledMs(120, speed)))) {
+                    (content ?: lastContent)?.let { shown -> Box(Modifier.width(geometry.widthFor(shown).dp).height(pillH)) { IslandPillContent(shown, geometry.wrapW.dp, pillH) } }
+                }
             }
         }
         // The pill is only 34 dp tall: its touch area reaches 14 dp lower without changing what is drawn (I-10).

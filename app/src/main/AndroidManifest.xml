@@ -349,6 +349,14 @@
              permission: Android tells no app about another app's overlay, and asking for a permission to avoid
              covering a button would be the worse trade. The authority carries the application id, so a debug build
              and a release build can sit side by side. -->
+        <!-- Fold Duo: lets Shizuku hand Fold Duo its binder, for Control Center's direct switches (DirectToggles). -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <provider
             android:name=".ButtonsRoomProvider"
             android:authorities="${applicationId}.buttons"

@@ -4,13 +4,13 @@
             android:name=".FoldMotionActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="Folio Fold Motion Lab"
+            android:label="Fold Duo Motion Lab"
             android:resizeableActivity="true" />
         <activity
             android:name=".FoldProbeActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="Folio Fold Probe"
+            android:label="Fold Duo Fold Probe"
             android:resizeableActivity="true" />
     </application>
 </manifest>

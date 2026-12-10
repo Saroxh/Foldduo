@@ -112,7 +112,8 @@ data class LauncherState(
     val dock: List<String?> = List(MIN_DOCK_SLOTS) { null },
     val widgetPlacements: List<WidgetPlacement> = DEFAULT_WIDGET_PLACEMENTS,
     val widgetRestores: List<WidgetRestore> = emptyList(),
-    val googleSearch: Boolean = true,
+    /** Fold Duo: the Search pill and button search apps (Spotlight) unless the person turns the Google app back on. */
+    val googleSearch: Boolean = false,
     val compact: LayoutPreset = defaultPreset(LayoutScreen.COVER),
     /** The inner screen held upright, when it has a layout of its own; null means it uses [expanded], as it always did. */
     val portrait: LayoutPreset? = null,
@@ -230,6 +231,8 @@ data class LauncherState(
     val stackRotate: Boolean = true,
     /** Live activities (music, calls, timers…) under the status in the side rail instead of at the camera. Off: the island stays on the camera. */
     val railActivities: Boolean = false,
+    /** Fold Duo: a small black pill always sits around the camera, like iPhone's Dynamic Island at rest. */
+    val islandIdle: Boolean = true,
     /** iOS "Newly Downloaded Apps": false = App Library only (Android's way), true = also add to Home. */
     val addNewAppsToHome: Boolean = false,
     /** Beta: save Home before big changes so they can be restored (Settings › Backup › Layout History). */
@@ -1259,6 +1262,7 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
 
     fun setStackRotate(value: Boolean) = updateSettings(soon = false) { it.copy(stackRotate = value) }
     fun setRailActivities(value: Boolean) = updateSettings(soon = false) { it.copy(railActivities = value) }
+    fun setIslandIdle(value: Boolean) = updateSettings(soon = false) { it.copy(islandIdle = value) }
     /** The look before the last theme was applied, so Undo can put it back. */
     var themeUndo: FolioTheme? = null
         private set
@@ -1992,14 +1996,14 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
 }
 
 /**
- * Render adaptive layers through our rounded-square mask, preserving original app artwork. Drawing it differently
- * needs [SavedIcons.FORMAT] bumped, or starts keep showing icons saved the old way.
+ * Render adaptive layers through Fold Duo's iOS app icon mask (a continuous-corner squircle), preserving original app
+ * artwork. Drawing it differently needs [SavedIcons.FORMAT] bumped, or starts keep showing icons saved the old way.
  */
 private fun launcherIcon(drawable: Drawable): Bitmap {
     if (drawable !is AdaptiveIconDrawable) return drawable.toBitmap(144, 144)
     val bitmap = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    canvas.clipPath(Path().apply { addRoundRect(0f, 0f, 144f, 144f, 34f, 34f, Path.Direction.CW) })
+    canvas.clipPath(iosIconPath(144f))
     drawable.setBounds(0, 0, 144, 144)
     drawable.background?.draw(canvas)
     drawable.foreground?.draw(canvas)
@@ -2030,7 +2034,7 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         .put("widgets", widgets).put("labels", s.labels)
         .put("folders", folders)
         .put("restores", restores)
-        .put("googleSearch", s.googleSearch)
+        .put("googleSearchV2", s.googleSearch)
         .put("verticalStatus", s.verticalStatus)
         .also { o -> if (s.fullWidthRestore.isNotEmpty()) o.put("fullWidthRestore", JSONObject(s.fullWidthRestore)) }
         .put(SettingKeys.LEFT_HANDED, s.leftHanded)
@@ -2052,7 +2056,7 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         // The old switch is kept, so a backup restored in an earlier Folio still opens the same way.
         .put("ncSplit", s.ncLayout == NcLayout.FULL_SCREEN).put("shadeOverApps", s.shadeOverApps).put("shadePull", s.shadePull).put("shadePullTab", s.shadePullTab).put("pullTarget", s.pullTarget.name)
         .put("widgetStacks", JSONObject().apply { s.widgetStacks.forEach { (slot, ids) -> put(slot.toString(), JSONArray(ids)) } })
-        .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("addNewAppsToHome", s.addNewAppsToHome)
+        .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("addNewAppsToHome", s.addNewAppsToHome)
         .put("layoutHistory", s.layoutHistory).put("dockRecentDots", s.dockRecentDots)
         .put("installedTweaks", JSONArray(s.installedTweaks.toList()))
         .put("folderColumns", s.folderColumns).put("folderBackground", s.folderBackground.name)
@@ -2235,7 +2239,7 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         leadingSlots = rawLeadingSlots,
         dock = loadedDock,
         widgetPlacements = placements, folders = folders, widgetRestores = restores,
-        googleSearch = j.optBoolean("googleSearch", true),
+        googleSearch = j.optBoolean("googleSearchV2", false), // Fold Duo: the old key (Google on by default) is ignored once
         labels = j.optBoolean("labels", true), compact = preset("compact", defaultPreset(LayoutScreen.COVER)),
         expanded = preset("expanded", LayoutPreset()), fullWidthRestore = j.optJSONObject("fullWidthRestore")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) }.filterValues(String::isNotBlank) }.orEmpty(),
         portrait = j.optJSONObject("portrait")?.let { preset("portrait", LayoutPreset()) }, verticalStatus = j.optBoolean("verticalStatus", true),
@@ -2298,6 +2302,7 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         }.toMap() } ?: emptyMap(),
         stackRotate = j.optBoolean("stackRotate", true),
         railActivities = j.optBoolean("railActivitiesUnderStatus", false),
+        islandIdle = j.optBoolean("islandIdle", true),
         addNewAppsToHome = j.optBoolean("addNewAppsToHome", false),
         layoutHistory = j.optBoolean("layoutHistory", false), dockRecentDots = j.optBoolean("dockRecentDots", false),
         folderColumns = j.optInt("folderColumns", 0).takeIf { it in setOf(0, 3, 4) } ?: 0,
@@ -2457,3 +2462,20 @@ fun LauncherState.withSolidGlass(): LauncherState =
  */
 internal fun assetsSequence(configuration: String): Int =
     Regex("""\bas\.(\d+)""").find(configuration)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+
+/**
+ * Fold Duo: the iPhone's app icon outline, a superellipse (n = 5) that eases into its corners instead of meeting a
+ * circular arc, so icons read as iOS's "continuous corners" squircle.
+ */
+internal fun iosIconPath(size: Float): Path = Path().apply {
+    val half = size / 2f
+    val steps = 120
+    for (i in 0..steps) {
+        val t = 2.0 * Math.PI * i / steps
+        val c = kotlin.math.cos(t); val s = kotlin.math.sin(t)
+        val x = half + half * Math.signum(c) * Math.pow(kotlin.math.abs(c), 2.0 / 5.0)
+        val y = half + half * Math.signum(s) * Math.pow(kotlin.math.abs(s), 2.0 / 5.0)
+        if (i == 0) moveTo(x.toFloat(), y.toFloat()) else lineTo(x.toFloat(), y.toFloat())
+    }
+    close()
+}

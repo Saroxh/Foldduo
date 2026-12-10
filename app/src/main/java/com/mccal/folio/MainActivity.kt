@@ -65,6 +65,14 @@ class MainActivity : ComponentActivity() {
     private val homeFromFront = mutableStateOf(false)
     /** Set when Folio stops (an app is in front) and cleared once it is back in front; a Home press while it is false is a press on Home. */
     private var stoppedSinceHome = true
+    /**
+     * Fold Duo: iOS-style Home motion around an app. Home pushes in a little as an app grows out of its icon, and comes back
+     * from that zoom on a spring when you return, the way the iPhone's Home Screen settles behind a closing app.
+     */
+    private val homeZoom = androidx.compose.animation.core.Animatable(1f)
+    private val homeZoomIn = mutableIntStateOf(0)
+    private val homeZoomBack = mutableIntStateOf(0)
+    private var openedAppFromHome = false
     private val searchRequests = mutableIntStateOf(0)
     /** Opened from Android Settings (Home app gear / "Additional settings in the app"). */
     private val settingsRequests = mutableIntStateOf(0)
@@ -433,9 +441,24 @@ class MainActivity : ComponentActivity() {
                     if (reduceMotion) com.mccal.folio.duet.DuetStyles.reducedMotion(state.duet.resolved()) else state.duet.resolved(), state.duet.plays,
                     reduceMotion = reduceMotion,
                     coverKey = listOf(state.homeSlots, state.dock, state.widgetPlacements, state.folders, state.compact)) {
+                // Fold Duo: Home pushes in as an app opens and springs back when you return, like iOS.
+                androidx.compose.runtime.LaunchedEffect(homeZoomIn.intValue) {
+                    if (homeZoomIn.intValue == 0 || reduceMotion) return@LaunchedEffect
+                    homeZoom.animateTo(HOME_ZOOM_OUT, androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                    // An app that opened in a window over Home (or did not open) never stops Home: settle back here.
+                    kotlinx.coroutines.delay(1_500)
+                    if (this@MainActivity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) homeZoom.animateTo(1f, HOME_ZOOM_SPRING)
+                }
+                androidx.compose.runtime.LaunchedEffect(homeZoomBack.intValue) {
+                    if (homeZoomBack.intValue == 0) return@LaunchedEffect
+                    if (reduceMotion) homeZoom.snapTo(1f) else homeZoom.animateTo(1f, HOME_ZOOM_SPRING)
+                }
                 // The launcher blurs behind every overlay with the same spring the overlay uses.
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()
                     .graphicsLayer {
+                    val zoom = homeZoom.value
+                    scaleX = zoom; scaleY = zoom
+                    alpha = (1f - (zoom - 1f) * 4f).coerceIn(.5f, 1f)
                     val p = overlayProgress
                     // Fixed radius while any overlay is showing: a constant blur is cached by the RenderThread,
                     // whereas animating the radius re-blurred the whole Home every frame (~14ms of GPU per
@@ -536,9 +559,11 @@ class MainActivity : ComponentActivity() {
                         SettingsLink.page = CustomizationPage.WHAT_TO_TEST; settingsRequests.intValue++
                     }) else null) { showWhatsNew.value = false; whatsNewRequested.value = false; WhatsNew.markSeen(this@MainActivity) }
                 // With live activities in the side rail, the camera island on Home keeps only its brief events.
-                if (state.island && !standByShowing.value) CutoutIsland(IslandListenerService.activity.collectAsStateWithLifecycle().value
+                // Fold Duo: the resting pill keeps the island at the camera even with live activities off, like iPhone's.
+                if ((state.island || state.islandIdle) && !standByShowing.value) CutoutIsland(IslandListenerService.activity.collectAsStateWithLifecycle().value
+                    ?.takeIf { state.island }
                     ?.takeUnless { it is IslandActivity.Call && "CALL" in state.islandEventsOff }
-                    ?.takeUnless { state.railActivities && state.verticalStatus && !overlayOpen }, state.islandEventsOff + "BLUETOOTH") {
+                    ?.takeUnless { state.railActivities && state.verticalStatus && !overlayOpen }, state.islandEventsOff + "BLUETOOTH", idlePill = state.islandIdle) {
                     IslandListenerService.open(this@MainActivity, it)
                 }
                 androidx.compose.runtime.CompositionLocalProvider(LocalShadeBackdropImage provides panelBackdrop, LocalShadeBackdropPending provides panelStandIn) {
@@ -595,6 +620,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         recordingWatch.stop(windowManager)
+        // The app is in front now: Home waits pushed in, so it can settle back when you return (iOS).
+        if (openedAppFromHome && !isChangingConfigurations) lifecycleScope.launch { homeZoom.snapTo(HOME_ZOOM_OUT) }
         stoppedSinceHome = true
         Diagnostics.panelClosed(topPanel.value, PanelClose.HOME_STOPPED)
         closeOverlays() // never come back to a blurred Home
@@ -620,6 +647,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         stoppedSinceHome = false
+        if (openedAppFromHome || homeZoom.value != 1f) homeZoomBack.intValue++
+        openedAppFromHome = false
         SoftwareUpdate.afterUpdate(this)
         SoftwareUpdate.startCheckIfDue(this)
         FolioForeground.visible.value = true
@@ -880,6 +909,7 @@ class MainActivity : ComponentActivity() {
             val shortcut = app.shortcutId
             if (shortcut != null) launcherApps.startShortcut(app.packageName, shortcut, screenBounds(bounds), launchOptions(bounds), user)
             else launcherApps.startMainActivity(app.component, user, screenBounds(bounds), launchOptions(bounds))
+            openedAppFromHome = true; homeZoomIn.intValue++
         } catch (_: Exception) { IslandEvents.notice(this, getString(R.string.app_is_unavailable, app.label), app.icon); model.refresh() }
     }
 
@@ -1076,3 +1106,7 @@ internal class RequestLatch {
 /** Whether a panel opening over Home takes the one-off picture it blurs behind itself: blur is on, nothing else is over Home, and Safe Mode is off. */
 internal fun panelBackdropSnapshotWanted(blurPx: Float, pagesOpen: Boolean, settingsPeeking: Boolean, safeMode: Boolean): Boolean =
     !safeMode && blurPx >= 2f && !pagesOpen && !settingsPeeking
+
+/** Fold Duo: how far Home pushes in behind an opening app, and the spring it settles back on (about iOS's 0.5 s, damping 0.86). */
+internal const val HOME_ZOOM_OUT = 1.1f
+internal val HOME_ZOOM_SPRING = androidx.compose.animation.core.spring<Float>(dampingRatio = .86f, stiffness = 520f)

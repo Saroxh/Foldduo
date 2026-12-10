@@ -162,7 +162,7 @@ internal object DevBuild {
 
     /** Text for an issue or a message: which build this is, with nothing about the person. */
     fun summary(info: DevBuildInfo): String = buildString {
-        append("Folio Dev ").append(buildLabel(info)?.let { it.lowercase() + " " } ?: "").append(info.branch).append(' ').append(info.sha).append(if (info.dirty) " (uncommitted changes)" else "")
+        append("Fold Duo Dev ").append(buildLabel(info)?.let { it.lowercase() + " " } ?: "").append(info.branch).append(' ').append(info.sha).append(if (info.dirty) " (uncommitted changes)" else "")
         append(", built ").append(info.builtAt)
         if (info.beta > 0 && info.betaLines.isNotEmpty()) append(", beta ").append(info.beta).append(": ").append(info.betaLines.size).append(if (info.betaLines.size == 1) " change" else " changes")
     }
@@ -173,12 +173,12 @@ internal object DevBuild {
 
 /** Folio Dev's page is for the person who builds Folio, so its words stay English and are kept here, one per line, not in strings.xml. */
 private object DevText {
-    const val WELCOME = "Welcome to Folio Dev" // english-only
+    const val WELCOME = "Welcome to Fold Duo Dev" // english-only
     const val NEW_BUILD = "New build" // english-only
     const val THIS_BUILD = "This build" // english-only
-    const val WELCOME_BODY = "The amber copy of Folio for testing." // english-only
+    const val WELCOME_BODY = "The amber copy of Fold Duo for testing." // english-only
     const val REOPENED_BODY = "You are on this build now." // english-only
-    const val NEW_BODY = "Folio Dev was just replaced. Here is what is new on this phone." // english-only
+    const val NEW_BODY = "Fold Duo Dev was just replaced. Here is what is new on this phone." // english-only
     const val TRY = "What to try" // english-only
     const val TRIED = "Tried" // english-only
     const val NOT_TRIED = "Not tried yet" // english-only
@@ -187,12 +187,12 @@ private object DevText {
     const val ALL_DONE = "All done" // english-only
     const val DONE = "Done" // english-only
     const val COPY = "Copy build info" // english-only
-    const val CLIP_LABEL = "Folio Dev build" // english-only
+    const val CLIP_LABEL = "Fold Duo Dev build" // english-only
     fun more(n: Int) = "$n more changes" // english-only
     fun betaSoFar(n: Int) = "In beta $n so far" // english-only
     fun tried(done: Int, total: Int) = "$done of $total" // english-only
     val first = listOf(
-        "Its own copy" to "Separate from your Folio, with its own Home and settings.", // english-only
+        "Its own copy" to "Separate from your Fold Duo, with its own Home and settings.", // english-only
         "Updates keep your Home" to "A new build installs over it without wiping anything.", // english-only
         "Shown once per build" to "Each new build says what changed and what to try.", // english-only
     )

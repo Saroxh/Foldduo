@@ -142,14 +142,14 @@ internal val LocalBadgeCounts = androidx.compose.runtime.compositionLocalOf { em
 internal val LocalBadgeDots = androidx.compose.runtime.compositionLocalOf { emptySet<String>() }
 
 private val SquircleShape = androidx.compose.foundation.shape.GenericShape { size, _ ->
-    // Superellipse (n = 4), the iOS-style continuous-corner icon shape.
+    // Superellipse (n = 5), the iOS continuous-corner icon shape (the same outline Fold Duo masks app icons with).
     val a = size.width / 2; val b = size.height / 2
-    val steps = 64
+    val steps = 120
     for (i in 0..steps) {
         val t = 2 * Math.PI * i / steps
         val c = kotlin.math.cos(t); val s = kotlin.math.sin(t)
-        val x = a + a * Math.signum(c) * Math.pow(kotlin.math.abs(c), 0.5)
-        val y = b + b * Math.signum(s) * Math.pow(kotlin.math.abs(s), 0.5)
+        val x = a + a * Math.signum(c) * Math.pow(kotlin.math.abs(c), 0.4)
+        val y = b + b * Math.signum(s) * Math.pow(kotlin.math.abs(s), 0.4)
         if (i == 0) moveTo(x.toFloat(), y.toFloat()) else lineTo(x.toFloat(), y.toFloat())
     }
     close()
@@ -246,7 +246,7 @@ internal fun AppIcon(app: AppEntry, contentDescription: String?, modifier: Modif
         // App icon bitmaps carry a small transparent margin; inset the drawn live icons to the same visual size.
         when {
             // Real icons come masked; a picture is a plain square, so with no shape to clip to it gets the usual rounded corners.
-            picture != null -> { val shown = remember(picture) { picture!!.asImageBitmap() }; Image(shown, null, if (clipShape != null) fill else Modifier.fillMaxSize().clip(RoundedCornerShape(22))) }
+            picture != null -> { val shown = remember(picture) { picture!!.asImageBitmap() }; Image(shown, null, if (clipShape != null) fill else Modifier.fillMaxSize().clip(SquircleShape)) }
             liveKind == LiveIcons.Kind.CALENDAR -> BoxWithConstraints(Modifier.fillMaxSize()) { CalendarIcon(Modifier.fillMaxSize().padding(maxWidth * .035f).then(if (clipShape != null) Modifier.clip(clipShape) else Modifier), palette) }
             liveKind == LiveIcons.Kind.CLOCK -> BoxWithConstraints(Modifier.fillMaxSize()) { ClockIcon(Modifier.fillMaxSize().padding(maxWidth * .035f).then(if (clipShape != null) Modifier.clip(clipShape) else Modifier), palette) }
             look.style == IconStyle.CLEAR -> ClearIcon(src, packIcon, fill)

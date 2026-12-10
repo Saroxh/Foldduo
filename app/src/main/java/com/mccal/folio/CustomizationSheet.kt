@@ -701,6 +701,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             if (on && !IslandListenerService.hasAccess(islandContext))
                                 runCatching { islandContext.startActivity(IslandListenerService.accessSettingsIntent(islandContext)) }
                         }, "island-switch")
+                        SettingsSwitch(stringResource(R.string.island_always_at_camera), state.islandIdle, model::setIslandIdle, "island-idle-switch")
                         SettingsReveal(state.island && state.verticalStatus) { SettingsSwitch(stringResource(R.string.live_activities_under_the_status_bar), state.railActivities, model::setRailActivities, "rail-activities-switch") }
                         if (state.island && !IslandListenerService.hasAccess(islandContext)) CardAction(stringResource(R.string.allow_notification_access), onClick = {
                             runCatching { islandContext.startActivity(IslandListenerService.accessSettingsIntent(islandContext)) }

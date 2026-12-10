@@ -34,7 +34,7 @@ class DevBuildTest {
         val numbered = DevBuild.parse("""{"branch":"b","sha":"abc12345","dirty":true,"build":1031,"builtAt":"","commits":[]}""")!!
         assertEquals(1031, numbered.build)
         assertEquals("Build 1031 · b · abc12345+", DevBuild.chip(numbered))
-        assertTrue(DevBuild.summary(numbered).startsWith("Folio Dev build 1031 b abc12345"))
+        assertTrue(DevBuild.summary(numbered).startsWith("Fold Duo Dev build 1031 b abc12345"))
         // A file from before builds were numbered still reads, with no number shown.
         assertEquals(0, info().build); assertNull(DevBuild.buildLabel(info()))
         assertEquals("capability-broker · 465d9147", DevBuild.chip(info()))
@@ -47,7 +47,7 @@ class DevBuildTest {
     }
 
     @Test fun `the summary adds the beta only when the file has lines for it`() {
-        assertEquals("Folio Dev b s, built t, beta 7: 2 changes", DevBuild.summary(DevBuildInfo("b", "s", "t", false, emptyList(), emptyList(), beta = 7, betaLines = listOf("a", "b"))))
+        assertEquals("Fold Duo Dev b s, built t, beta 7: 2 changes", DevBuild.summary(DevBuildInfo("b", "s", "t", false, emptyList(), emptyList(), beta = 7, betaLines = listOf("a", "b"))))
         assertTrue(DevBuild.summary(DevBuildInfo("b", "s", "t", false, emptyList(), emptyList(), beta = 7, betaLines = listOf("a"))).endsWith("beta 7: 1 change"))
         assertFalse(DevBuild.summary(info()).contains("beta"))
     }
@@ -72,7 +72,7 @@ class DevBuildTest {
     }
 
     @Test fun `the summary says which build and nothing about the person`() {
-        assertEquals("Folio Dev capability-broker 465d9147, built 2026-10-06T15:05:10-04:00", DevBuild.summary(info()))
+        assertEquals("Fold Duo Dev capability-broker 465d9147, built 2026-10-06T15:05:10-04:00", DevBuild.summary(info()))
         assertTrue(DevBuild.summary(info().copy(dirty = true)).contains("uncommitted changes"))
         assertNotNull(info())
     }

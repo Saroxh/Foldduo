@@ -1,4 +1,4 @@
-Folio Launcher: a clean, iPhone-style Home Screen for Android, with the jailbreak tweaks I always wanted, and none of the lockdown.
+Fold Duo: a clean, iPhone-style Home Screen for Android, with the jailbreak tweaks I always wanted, and none of the lockdown.
 
 Status: very early. It's a bit rusty in places, and things will settle down as more people use it. Developed and tested on a Galaxy Z Fold8.
 
@@ -21,11 +21,11 @@ Tweaks (you pick which ones you get)
 * Turn a tweak on for just the cover or just the inner screen, and Safe Mode if something crashes.
 
 Themes
-* Save your look as a theme file, import one, or share a theme straight to Folio from Files or Chrome.
+* Save your look as a theme file, import one, or share a theme straight to Fold Duo from Files or Chrome.
 * Pick an app icon, and live Clock and Calendar icons that match your other icons.
 
 Private
-* No accounts, no ads, no analytics. Folio itself doesn't send anything anywhere unless you share a crash report or check for updates, which only asks GitHub for the latest release.
+* No accounts, no ads, no analytics. Fold Duo itself doesn't send anything anywhere unless you share a crash report or check for updates, which only asks GitHub for the latest release.
 * Google search, Discover and widgets from other apps use those apps' own services.
 * Every permission is optional and explained where it's used, and listed in PERMISSIONS.md with what happens if you say no.
 

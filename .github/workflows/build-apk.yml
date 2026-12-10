@@ -1,11 +1,11 @@
-# Builds an APK to install, on every push to main and on demand (Actions › Build APK › Run workflow).
+# Builds an APK to install, on every push to main or a claude/ branch, and on demand (Actions › Build APK › Run workflow).
 # Only the debug build: no tests and no lint, so a red check in CI never keeps the APK from being made.
-# It installs as "Folio Dev" (amber icon), next to a release Folio. Download it from the run's Artifacts.
+# It installs as "Fold Duo" (amber icon). Download it from the run's Artifacts (foldduo-apk).
 name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   workflow_dispatch:
 
 permissions:
@@ -26,11 +26,20 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Debug build
-        run: ./gradlew :app:assembleDebug
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug 2>&1 | tee build.log
+      - name: Show compile errors
+        if: failure()
+        shell: bash
+        run: |
+          # Kotlin and resource errors as annotations, so they show on the run page without opening the log.
+          grep -E '^e: |error:|ERROR:|What went wrong' -A2 build.log | head -60 | while IFS= read -r line; do echo "::error::${line}"; done || true
       - name: Keep the APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: folio-apk
+          name: foldduo-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30

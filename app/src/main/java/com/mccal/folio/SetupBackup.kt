@@ -36,7 +36,7 @@ internal const val SETUP_NEWER_VERSION = "Unsupported setup version"
 
 /** Saved-state keys the layout part of a backup already carries; the setup section never repeats them. */
 internal val SETUP_LAYOUT_KEYS = setOf(
-    "schema", "pinned", "homeSlots", "leadingSlots", "dock", "widgets", "labels", "folders", "restores", "googleSearch",
+    "schema", "pinned", "homeSlots", "leadingSlots", "dock", "widgets", "labels", "folders", "restores", "googleSearch", "googleSearchV2",
     "verticalStatus", "compact", "expanded", "portrait", "appNames", "appIconStyles", "iconActions", "fullWidthRestore",
     LIBRARY_ORGANIZATION_KEY,
 )
@@ -73,7 +73,7 @@ internal val SETUP_STATE_KEYS = setOf(
     "dockRecentDots", "dockMagnify", SettingKeys.DOCK_EVERYWHERE, "island", SettingKeys.ISLAND_EVERYWHERE,
     SettingKeys.ISLAND_EVENTS_OFF, SettingKeys.ISLAND_ALERTS, SettingKeys.ISLAND_ALERT_APPS_OFF,
     SettingKeys.ISLAND_HIDE_FULL_SCREEN, SettingKeys.ISLAND_HIDE_LANDSCAPE, SettingKeys.ISLAND_HIDE_LANDSCAPE_INNER,
-    "railActivitiesUnderStatus", SettingKeys.BUTTON_BAR, SettingKeys.BUTTON_BAR_HEIGHT, SettingKeys.BUTTON_BAR_WIDTH,
+    "railActivitiesUnderStatus", "islandIdle", SettingKeys.BUTTON_BAR, SettingKeys.BUTTON_BAR_HEIGHT, SettingKeys.BUTTON_BAR_WIDTH,
     SettingKeys.BUTTON_BAR_ANDROID_ORDER, SettingKeys.BUTTON_BAR_LIGHT, SettingKeys.BUTTON_BAR_FADE,
     // Control Center, notifications and the shade
     "ccControls", "ccLayout", "ccSize", "ccCentered", "ccLeft", "ccLook", "ccMediaPage", "ccConnectivityPage", "ccOpenOn",

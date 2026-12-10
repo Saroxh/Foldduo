@@ -24,3 +24,6 @@
 -keepclassmembers,allowobfuscation,allowshrinking class com.mccal.folio.LauncherModelKt {
     com.mccal.folio.LauncherState withSolidGlass(com.mccal.folio.LauncherState);
 }
+
+# Fold Duo: DirectToggles reaches Shizuku.newProcess by name.
+-keep class rikka.shizuku.Shizuku { *; }

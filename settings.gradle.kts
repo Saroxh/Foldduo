@@ -5,7 +5,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "Folio"
+rootProject.name = "FoldDuo"
 include(":app")
 include(":market")
 include(":baselineprofile")

@@ -251,7 +251,7 @@ android {
                 "proguard-rules.pro",
             )
             if (releaseStoreFile != null) signingConfig = signingConfigs.getByName("release")
-            manifestPlaceholders["appLabel"] = "Folio"
+            manifestPlaceholders["appLabel"] = "Fold Duo"
         }
         // Optimized like release (R8, no debuggable JIT slowdown) but signed with the local debug key, so it
         // installs over a debug build and keeps Folio's data. Use this to judge real smoothness on the phone.
@@ -261,14 +261,14 @@ android {
             matchingFallbacks += "release"
             // Its own app ("Folio Dev") so test builds install next to the signed release instead of over it.
             applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "Folio Dev"
+            manifestPlaceholders["appLabel"] = "Fold Duo Dev"
         }
         // Same app id as "fast", so one build installs over the other and Folio Dev keeps its layout and settings.
         // Only the name differs, because that is the one place you can tell them apart on the phone, and it matters:
         // a debug build is far slower, so frame numbers taken on one mean nothing next to numbers from the other.
         getByName("debug") {
             applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "Folio Debug"
+            manifestPlaceholders["appLabel"] = "Fold Duo"
             // Android's pseudolocales: en-XA (accented, about 30% longer) and ar-XB (right-to-left), so any debug build can
             // be checked for long text and mirrored layout from system settings. Debug only; release and fast never get them.
             isPseudoLocalesEnabled = true
@@ -307,6 +307,9 @@ dependencies {
     implementation(project(":market"))
     baselineProfile(project(":baselineprofile"))
     implementation("androidx.window:window:1.5.1")
+    // Fold Duo: Control Center switches (Bluetooth, Wi-Fi…) run through Shizuku, since Android no longer lets apps flip radios.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     // Installs the baseline profiles that Compose and AndroidX ship, so hot paths are compiled ahead of time.
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     // Named trace sections (PRF-13). Other AndroidX libraries already bring it; declared because Folio calls it.
