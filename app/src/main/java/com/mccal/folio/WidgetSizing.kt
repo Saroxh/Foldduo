@@ -168,6 +168,10 @@ fun builtinWidgetConstraints(id: Int): WidgetSpanConstraints? = when (id) {
         preferred = WidgetSpan(GRID_COLUMNS, 2), minimum = WidgetSpan(2, 1), maximum = WidgetSpan(GRID_COLUMNS, 4),
         canResizeHorizontally = true, canResizeVertically = true)
     // Weather: a 2 x 2 card with today; from 2 x 1 (the temperature and its condition) to the page width, where the next three days join it.
+    // Fold Duo's Claude widget: square like iOS's (2 x 2), up to as wide as the page.
+    CLAUDE_WIDGET -> WidgetSpanConstraints(
+        preferred = WidgetSpan(2, 2), minimum = WidgetSpan(2, 2), maximum = WidgetSpan(GRID_COLUMNS, 2),
+        canResizeHorizontally = true, canResizeVertically = false)
     WEATHER_WIDGET -> WidgetSpanConstraints(
         preferred = WidgetSpan(2, 2), minimum = WidgetSpan(2, 1), maximum = WidgetSpan(GRID_COLUMNS, 2),
         canResizeHorizontally = true, canResizeVertically = true)
