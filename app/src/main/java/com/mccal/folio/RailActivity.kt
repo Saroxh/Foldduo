@@ -299,8 +299,8 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
             else cardGrow.snapTo(0f)
         }
         androidx.compose.ui.layout.Layout(content = {
-            // Tapping anywhere else closes the card, as with the island's expanded card.
-            Box(if (card) Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { expanded = false } else Modifier)
+            // Tapping anywhere else closes the card or shrinks the grown island back, as on iOS.
+            Box(if (expanded) Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { expanded = false } else Modifier)
             Box(Modifier.graphicsLayer {
                 val g = cardGrow.value
                 alpha = g.coerceIn(0f, 1f); scaleX = .6f + .4f * g; scaleY = .6f + .4f * g
@@ -316,7 +316,7 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
         }, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale }) { measurables, constraints ->
             val w = width.roundToPx()
             val loose = androidx.compose.ui.unit.Constraints(maxWidth = w, maxHeight = constraints.maxHeight)
-            val scrim = measurables[0].measure(if (card) androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight)
+            val scrim = measurables[0].measure(if (expanded) androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth, constraints.maxHeight)
                 else androidx.compose.ui.unit.Constraints.fixed(0, 0))
             val cardWidth = minOf(340.dp.roundToPx(), windowWidth / 2)
             val cardPlaceable = measurables[1].measure(if (card) androidx.compose.ui.unit.Constraints(minWidth = cardWidth, maxWidth = cardWidth,

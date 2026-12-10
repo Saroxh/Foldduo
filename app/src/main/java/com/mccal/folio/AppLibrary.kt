@@ -201,6 +201,18 @@ internal fun AppLibrary(
             }
         }
     }
+    // Fold Duo: the drawer groups its apps by category (FOLDDUO_DRAWER_CATEGORIES), biggest first, Other last, A to Z within each.
+    val drawerGroups by produceState(emptyList<Pair<LibraryCategory, List<AppEntry>>>(), visibleApps, drawer) {
+        if (!drawer || !FOLDDUO_DRAWER_CATEGORIES) return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val pm = context.packageManager
+            val collator = java.text.Collator.getInstance()
+            visibleApps.groupBy { LibraryCategory.of(pm, (it.iconFrom ?: it).component.packageName) }
+                .mapValues { (_, apps) -> apps.sortedWith(compareBy(collator) { it.label }) }
+                .entries.sortedWith(compareBy({ it.key == LibraryCategory.OTHER }, { -it.value.size }))
+                .map { it.key to it.value }
+        }
+    }
     val groups = remember(visibleApps) {
         visibleApps.groupBy {
             Pinyin.heading(it.label)
@@ -258,12 +270,20 @@ internal fun AppLibrary(
         // Fold Duo: no search typed, the drawer's grid of icons with their names, A to Z, as Android's app list.
         if (drawer && query.isBlank()) {
             val columns = (libraryWidth.value / DRAWER_CELL_DP).toInt().coerceIn(4, 8)
-            items(groups.values.flatten().chunked(columns), key = { "drawer-" + it.first().id }) { cells ->
+            val sectioned = if (FOLDDUO_DRAWER_CATEGORIES && drawerGroups.isNotEmpty()) drawerGroups
+                else listOf(null to groups.values.flatten())
+            sectioned.forEach { (category, apps) ->
+            if (category != null) item(key = "drawer-cat-" + category.name) {
+                Text(stringResource(category.title), Modifier.fillMaxWidth().padding(top = FolioSpace.SMALL.dp, bottom = FolioSpace.COMPACT.dp),
+                    color = ink, fontWeight = FontWeight.Bold, fontSize = FolioType.CALLOUT.sp, maxLines = 1)
+            }
+            items(apps.chunked(columns), key = { "drawer-" + it.first().id }) { cells ->
                 Row(Modifier.fillMaxWidth().padding(bottom = FolioSpace.MEDIUM.dp)) {
                     cells.forEach { app -> Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                         DrawerAppTile(app, drag, page, ink, appOptionsLabel, onLaunchFrom, onActions) } }
                     repeat(columns - cells.size) { Spacer(Modifier.weight(1f)) }
                 }
+            }
             }
             return
         }

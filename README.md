@@ -37,8 +37,7 @@ inner screen.
   Claude's iOS widget.
 - **Today View on the left:** the page left of Home is iOS's Today View instead of Google Discover, with no compass button.
 - **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
-- **Swipe up on Home opens Claude.**
-- **App drawer:** the App Library is Android's app list, every app in one A to Z grid of icons with search on top.
+- **App drawer:** the App Library is Android's app list, a grid of icons grouped by category (Social, Games, Utilities…), A to Z within each, with search on top.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
   runs (Settings › Status › Live Activities by the Side Key).
 - **News in the Today View** (no Google app or Discover needed; the header opens Google News), and **metric** weather (°C).
