@@ -39,7 +39,8 @@ inner screen.
 - **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
 - **App drawer:** the App Library is Android's app list, a grid of icons grouped by category (Social, Games, Utilities…), A to Z within each, with search on top.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
-  runs (Settings › Status › Live Activities by the Side Key).
+  runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
+  (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it.
 - **News in the Today View** (no Google app or Discover needed; the header opens Google News), and **metric** weather (°C).
 - **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
   smooth: background work waits until the animation is over.
