@@ -860,6 +860,32 @@ fun LauncherScreen(
             destination != null && source.appId != null -> model.applyDrop(source.appId, destination)
             else -> false
         }
+        // Fold Duo: apps gathered with another finger follow the carried one (iOS): into the same folder, after it on Home or in
+        // the dock, or off Home with it. Each goes where it can; one that can't stays where it was.
+        val gathered = drag.gathered.toList()
+        if (gathered.isNotEmpty() && !cancelled && source.appId != null) {
+            val intoFolder = openAfterDrop ?: (destination as? DropTarget.Folder)?.id
+                ?: (destination as? DropTarget.Home)?.let { folderDropTarget(source.appId, it.index) }
+            when {
+                intoFolder != null -> model.addAppsToFolder(intoFolder, gathered)
+                destination == DropTarget.Remove -> gathered.forEach { id ->
+                    val layout = model.state.value.layout
+                    (layout.indexOfShortcut(id)?.let { DropTarget.Home(it) } ?: layout.dock.indexOf(id).takeIf { it >= 0 }?.let { DropTarget.Dock(it) })
+                        ?.let { model.removePlacement(it) }
+                }
+                destination is DropTarget.Home || destination is DropTarget.Dock -> {
+                    // Each one goes into the place right after the one before it, starting from where the carried app landed.
+                    var before: String = source.appId
+                    for (id in gathered) {
+                        val layout = model.state.value.layout
+                        val next = if (destination is DropTarget.Home) layout.indexOfShortcut(before)?.let { DropTarget.Home(it + 1) }
+                            else layout.dock.indexOf(before).takeIf { it >= 0 }?.let { DropTarget.Dock(it + 1) }
+                        if (next != null && model.applyDrop(id, next)) before = id
+                    }
+                }
+                else -> Unit
+            }
+        }
         if (moved && !cancelled && changed) haptic.perform(FolioHaptic.GestureDone)
         // Like iPhone, dragging something on Home leaves Home in jiggle mode.
         if (moved && !cancelled && source.target !is DropTarget.Library && source.folderId == null) homeEdit.start()
@@ -2269,6 +2295,27 @@ fun LauncherScreen(
                 }
             }
         }
+        // Fold Duo: apps gathered with another finger ride under the carried one, a little offset and tilted, with a count on
+        // top, as on iOS. Each one picked up gives a tick.
+        val gatheredApps = if (drag.active && drag.source?.appId != null) drag.gathered.mapNotNull { appsById[it] } else emptyList()
+        LaunchedEffect(drag.gathered.size) { if (drag.gathered.isNotEmpty()) haptic.perform(FolioHaptic.Step) }
+        val carriedSidePx = if (drag.landing.lifted) drag.landing.size else with(LocalDensity.current) { 66.dp.toPx() }
+        val carriedTopLeft = {
+            if (drag.landing.lifted) drag.inLayer(drag.landing.heldAt(drag.pointer - drag.rootOrigin) + drag.rootOrigin)
+            else drag.inLayer(drag.pointer).let { Offset(it.x - carriedSidePx / 2f, it.y - carriedSidePx * .65f) }
+        }
+        if (gatheredApps.isNotEmpty()) {
+            val sideDp = with(LocalDensity.current) { carriedSidePx.toDp() }
+            val shown = gatheredApps.takeLast(2)
+            shown.forEachIndexed { i, app ->
+                val depth = shown.size - i
+                AppIcon(app, null, Modifier
+                    .offset { val p = carriedTopLeft(); val d = 6.dp.toPx() * depth; IntOffset((p.x + d).roundToInt(), (p.y + d).roundToInt()) }
+                    .size(sideDp)
+                    .graphicsLayer { rotationZ = if (depth == 1) 5f else -6f }
+                    .shadow(8.dp, RoundedCornerShape(sideDp * .24f)).clip(RoundedCornerShape(sideDp * .24f)))
+            }
+        }
         val landing = drag.landing
         (if (drag.active && landing.lifted) drag.source?.appId else landing.flyingId)?.let { appsById[it] }?.let { app ->
             val side = with(LocalDensity.current) { landing.size.toDp() }
@@ -2285,6 +2332,12 @@ fun LauncherScreen(
                     shadowElevation = PressFeedback.LIFT_SHADOW_DP.dp.toPx() * landing.liftProgress(); this.shape = shape; clip = true
                 }
                 .testTag("drag-ghost"))
+        }
+        if (gatheredApps.isNotEmpty()) Box(Modifier
+            .offset { val p = carriedTopLeft(); IntOffset((p.x + carriedSidePx - 14.dp.toPx()).roundToInt(), (p.y - 10.dp.toPx()).roundToInt()) }
+            .sizeIn(minWidth = 24.dp, minHeight = 24.dp).clip(CircleShape).background(Color(0xFFFF3B30)).padding(horizontal = 6.dp)
+            .testTag("drag-gathered-count"), contentAlignment = Alignment.Center) {
+            Text("${gatheredApps.size + 1}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
         if (drag.active) {
             if (drag.moved) {

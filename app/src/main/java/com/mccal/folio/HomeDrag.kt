@@ -83,7 +83,26 @@ internal class HomeDragState {
     /** Where the drag drops when it ends: nowhere if nothing moved or it was cancelled, so a cancel never lands, not even on Remove. */
     fun dropTarget(cancelled: Boolean, pages: Set<Int>): DropTarget? =
         if (moved && !cancelled) destination(pointer, pages)?.target else null
-    fun clear() { source = null; moved = false; trail.clear(); mergePreview = null }
+    /**
+     * Fold Duo: apps picked up with another finger while one is carried, like iOS's gathering. They move with it and land
+     * right after it, or go into the same folder.
+     */
+    val gathered = androidx.compose.runtime.mutableStateListOf<String>()
+
+    /** Adds the app under [point] (root pixels) to [gathered]: only Home and dock apps, never a folder or the carried app. */
+    fun gather(point: Offset, pages: Set<Int>): Boolean {
+        val carried = source ?: return false
+        if (carried.appId == null || isFolderId(carried.appId) || carried.widgetId != null || carried.folderId != null ||
+            (carried.target !is DropTarget.Home && carried.target !is DropTarget.Dock)) return false
+        val region = hit(point, pages) ?: return false
+        val id = region.appId ?: return false
+        if (region.widgetId != null || region.folderId != null || isFolderId(id) || id == carried.appId || id in gathered) return false
+        if (region.target !is DropTarget.Home && region.target !is DropTarget.Dock) return false
+        gathered += id
+        return true
+    }
+
+    fun clear() { source = null; moved = false; trail.clear(); mergePreview = null; gathered.clear() }
 
     fun register(owner: Any, region: DragRegion) {
         regionOwners[region.target] = owner
@@ -248,11 +267,23 @@ internal fun Modifier.homeDragInput(
             drag.moved = movedAlready
             drag.track(down.uptimeMillis, point)
             start()
+            // Fold Duo: where each other finger came down, so a quick tap with it gathers the app under it (iOS).
+            val otherDowns = mutableMapOf<androidx.compose.ui.input.pointer.PointerId, Offset>()
             try {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val change = event.changes.firstOrNull { it.id == down.id }
-                    val ending = dragEnding(change, event.changes.any { it.id != down.id && it.pressed })
+                    for (other in event.changes) {
+                        if (other.id == down.id) continue
+                        if (other.pressed && !other.previousPressed) otherDowns[other.id] = other.position
+                        else if (!other.pressed && other.previousPressed) {
+                            val from = otherDowns.remove(other.id)
+                            if (from != null && (other.position - from).getDistance() < viewConfiguration.touchSlop * 2) drag.gather(other.position + drag.rootOrigin, currentEligiblePages)
+                        }
+                        other.consume()
+                    }
+                    // Another finger no longer cancels the carry: it gathers apps instead.
+                    val ending = dragEnding(change, false)
                     if (ending == true) {
                         event.changes.forEach { it.consume() }
                         finish(true)

@@ -581,7 +581,7 @@ internal fun SharedHomeGrid(
                 )
                 val visible = drawnOnPage(previewIndex, pageRange) && renderIndex != hiddenIndex
                 val opacity by animateFloatAsState(
-                    if (dimDragged && id == draggedId) .28f else 1f,
+                    if (id in drag.gathered) 0f else if (dimDragged && id == draggedId) .28f else 1f,
                     label = "home insertion visibility $id", // english-only
                 )
                 val plateOn = drag.mergePreview == id
