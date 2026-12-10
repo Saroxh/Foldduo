@@ -71,10 +71,10 @@ enum class TodaySize(@androidx.annotation.StringRes val label: Int, val columns:
 /** One widget on the Today View: a bound app widget id (>= 0) or a Folio built-in card id (< 0). */
 data class TodayWidget(val id: Int, val size: TodaySize)
 
-internal val DEFAULT_TODAY_WIDGETS = listOf(TodayWidget(CLOCK_WIDGET, TodaySize.SMALL), TodayWidget(DATE_WIDGET, TodaySize.SMALL), TODAY_NEWS)
-
-/** Fold Duo: the news (Google News stories), large, as iOS's Today View has News. */
+/** Fold Duo: the news (Google News stories), large, as iOS's Today View has News. Before the defaults that use it. */
 internal val TODAY_NEWS = TodayWidget(DISCOVER_WIDGET, TodaySize.LARGE)
+
+internal val DEFAULT_TODAY_WIDGETS = listOf(TodayWidget(CLOCK_WIDGET, TodaySize.SMALL), TodayWidget(DATE_WIDGET, TodaySize.SMALL), TODAY_NEWS)
 
 /** Pure edits for the Today View's widget list. */
 internal object TodayWidgets {
