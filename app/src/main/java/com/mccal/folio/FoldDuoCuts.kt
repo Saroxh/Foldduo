@@ -14,3 +14,6 @@ internal object FoldDuoCuts {
     /** Whether a request for [panel] may draw Fold Duo's own panel, or must go to Android's. */
     fun ownsPanel(panel: ShadePanel): Boolean = panel != ShadePanel.QUICK_SETTINGS || FOLIO_CONTROL_CENTER
 }
+
+/** Fold Duo: no Discover (compass) button beside the Search pill; the page to the left of Home is a swipe away, as on iOS. */
+internal const val FOLDDUO_DISCOVER_BUTTON = false

@@ -2079,7 +2079,7 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         .put("packagedEffectId", s.packagedEffectId ?: JSONObject.NULL)
         .put("widgetGlass", s.widgetGlass.toDouble()).put("glassOutline", s.glassOutline.toDouble())
         .put("focusModes", focusModesToJson(s.focusModes))
-        .put("activeFocus", s.activeFocus ?: "").put("leftPage", s.leftPage).put("todayUnfolded", s.todayUnfolded).put("unfoldedSeamlessGap", s.unfoldedSeamlessGap).put("todaySuggestions", s.todaySuggestions).put("systemWallpaper", s.systemWallpaper).put("homeInk", s.homeInk).put("tintedGlass", s.tintedGlass).put("glassTint", s.glassTint.toDouble()).put("reduceTransparency", s.reduceTransparency).put("strongerLabels", s.strongerLabels).put("followBatterySaver", s.followBatterySaver)
+        .put("activeFocus", s.activeFocus ?: "").put("leftPageFD", s.leftPage).put("todayUnfolded", s.todayUnfolded).put("unfoldedSeamlessGap", s.unfoldedSeamlessGap).put("todaySuggestions", s.todaySuggestions).put("systemWallpaper", s.systemWallpaper).put("homeInk", s.homeInk).put("tintedGlass", s.tintedGlass).put("glassTint", s.glassTint.toDouble()).put("reduceTransparency", s.reduceTransparency).put("strongerLabels", s.strongerLabels).put("followBatterySaver", s.followBatterySaver)
         .put("roundedCorners", s.roundedCorners).put("cornerRadius", s.cornerRadius.toDouble())
         .put("dimWallpaperDark", s.dimWallpaperDark).put("homeScrim", s.homeScrim).put("liquidGlass", s.liquidGlass.toJson()).put("iconTintFromWallpaper", s.iconTintFromWallpaper)
         .put("tintNotifications", s.tintNotifications).put("tintMedia", s.tintMedia).put("dockMagnify", s.dockMagnify).put("appPanels", s.appPanels).put("haptics", s.haptics).put(SettingKeys.HAPTIC_OFF, if (s.hapticOff.isEmpty()) null else hapticOffToJson(s.hapticOff)).put("lockCover", s.lockCover)
@@ -2335,7 +2335,8 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         widgetGlass = j.optDouble("widgetGlass", .26).toFloat().coerceIn(0f, 1f), glassOutline = j.optDouble("glassOutline", .16).toFloat().coerceIn(0f, 1f),
         focusModes = focusModesFromJson(j.optJSONArray("focusModes")),
         activeFocus = j.optString("activeFocus").takeIf { it.isNotEmpty() },
-        leftPage = j.optString("leftPage", "TODAY").takeIf { it in setOf("TODAY", "DISCOVER", "NONE") } ?: "TODAY",
+        // Fold Duo: read from a key of its own, so a phone that had Google Discover on the left starts on iOS's Today View.
+        leftPage = j.optString("leftPageFD", "TODAY").takeIf { it in setOf("TODAY", "DISCOVER", "NONE") } ?: "TODAY",
         todaySuggestions = j.optBoolean("todaySuggestions", true),
         todayUnfolded = j.optString("todayUnfolded", "PAGE").takeIf { it in setOf("PAGE", "BESIDE", "OFF") } ?: "PAGE",
         unfoldedSeamlessGap = j.optBoolean("unfoldedSeamlessGap", true),

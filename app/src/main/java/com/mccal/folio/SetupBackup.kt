@@ -59,7 +59,7 @@ internal val SETUP_SLOT_KEYS = setOf("widgetStacks", "bigClockStyles")
 internal val SETUP_STATE_KEYS = setOf(
     // Home and pages
     SettingKeys.LEFT_HANDED, "minPages", "hiddenPages", "pageStyles", "homeRows", "homeStrip", "searchPill", "swipeDownHome",
-    "leftPage", "todayUnfolded", "unfoldedSeamlessGap", "todaySuggestions", "todayWidgets", "addNewAppsToHome", "layoutHistory",
+    "leftPage", "leftPageFD", "todayUnfolded", "unfoldedSeamlessGap", "todaySuggestions", "todayWidgets", "addNewAppsToHome", "layoutHistory",
     "pageEffect", "lastPageEffect", "pageScrub", "holdDelay", "labelSize", "iconStacks", "stackRotate", "triggerActions",
     // Icons, folders and badges
     "iconStyle", "iconTint", "iconShape", "iconPack", "iconTintFromWallpaper", "liveIcons", "liveIconLook",
