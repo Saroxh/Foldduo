@@ -163,7 +163,7 @@ internal enum class CustomizationPage { OVERVIEW, SETUP, WALLPAPER, HOME, STATUS
         SYSTEM_BRIDGE -> R.string.system_bridge
         SCREENSHOT_SWAP -> R.string.screenshot_swap_apps
         DEVELOPER -> R.string.developer
-        NOTIFICATIONS -> R.string.notifications_control_center
+        NOTIFICATIONS -> R.string.notification_center // Fold Duo: Control Center is Android's
         SEARCH -> R.string.search_app_library
         TODAY -> R.string.today_view
         ISLAND -> R.string.dynamic_island
@@ -289,7 +289,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             TweakRow(Icons.Rounded.Circle, FolioColors.Value.SecondaryBackground, stringResource(R.string.dynamic_island), "customization-island", selected = pick(CustomizationPage.ISLAND), chevron = !sidebar) { onPage(CustomizationPage.ISLAND) }
                             MenuDivider()
                         }
-                        TweakRow(Icons.Rounded.Notifications, FolioColors.Value.RedLight, stringResource(R.string.notifications_control_center), "customization-notifications", selected = pick(CustomizationPage.NOTIFICATIONS), chevron = !sidebar) { onPage(CustomizationPage.NOTIFICATIONS) }
+                        TweakRow(Icons.Rounded.Notifications, FolioColors.Value.RedLight, stringResource(R.string.notification_center), "customization-notifications", selected = pick(CustomizationPage.NOTIFICATIONS), chevron = !sidebar) { onPage(CustomizationPage.NOTIFICATIONS) }
                         MenuDivider()
                         TweakRow(Icons.Rounded.DarkMode, FolioColors.Value.Indigo, stringResource(R.string.focus), "customization-focus",
                             state.focusModes.firstOrNull { it.id == state.activeFocus }?.name, selected = pick(CustomizationPage.FOCUS), chevron = !sidebar) { onPage(CustomizationPage.FOCUS) }
@@ -495,7 +495,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                     // The deeper Control Center settings, in short cards, for supporters and Folio Dev first (FeatureGate.CC_SETTINGS_V2).
                     val ccV2 = FeatureGate.CC_SETTINGS_V2.isOpen(androidx.compose.ui.platform.LocalContext.current)
                     SettingsCard(stringResource(R.string.panels)) {
-                        SettingsSwitch(stringResource(R.string.iphone_style_control_center_and_notifica), state.folioPanels, model::setFolioPanels, "folio-panels-switch")
+                        SettingsSwitch(stringResource(R.string.foldduo_iphone_notification_center), state.folioPanels, model::setFolioPanels, "folio-panels-switch")
                         if (state.folioPanels) {
                         CustomizationSlider(stringResource(R.string.background_blur), "${(state.panelBlur * 100).toInt()}%", state.panelBlur, 0f..1f) { model.setPanelBlur(it) }
                         SettingsSwitch(stringResource(R.string.shade_over_apps), state.shadeOverApps, model::setShadeOverApps, "shade-over-apps-switch")
@@ -507,15 +507,17 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                                 val pullChoices = listOf(PullTarget.BOTH to stringResource(R.string.pull_target_both),
                                     PullTarget.FOLIO_NOTIFICATIONS to stringResource(R.string.pull_target_notifications),
                                     PullTarget.FOLIO_CONTROL_CENTER to stringResource(R.string.pull_target_control_center))
+                                if (FoldDuoCuts.FOLIO_CONTROL_CENTER) {
                                 SettingsReveal((state.shadeOverApps) && (state.shadePull)) { IosMenuRow(stringResource(R.string.pull_target_title), pullChoices, state.pullTarget, model::setPullTarget, tag = "pull-target") }
                                 SettingsReveal((state.shadeOverApps) && (state.shadePull), note = true) { CardNote(stringResource(R.string.pull_target_note)) }
+                                }
                         SettingsSwitch(stringResource(R.string.big_clock_in_notification_center), state.notificationClock, model::setNotificationClock, "notification-clock-switch")
                         SettingsSwitch(stringResource(R.string.stack_notifications_by_app), state.groupNotifications, model::setGroupNotifications, "notification-group-switch")
                         IosMenuRow(stringResource(R.string.nc_layout_title), NcLayout.entries.map { it to stringResource(it.label) }, state.ncLayout, model::setNcLayout, tag = "nc-layout")
                         CardNote(stringResource(R.string.nc_layout_note))
                         SettingsSwitch(stringResource(R.string.notification_sections), state.notificationSections, model::setNotificationSections, "notification-sections-switch")
                         SettingsReveal(state.notificationSections, note = true) { CardNote(stringResource(R.string.notification_sections_note)) }
-                        if (!ccV2) {
+                        if (!ccV2 && FoldDuoCuts.FOLIO_CONTROL_CENTER) {
                         IosMenuRow(stringResource(R.string.control_center_size), PanelSize.entries.map { it to stringResource(it.label) }, state.ccSize, model::setCcSize, tag = "cc-size")
                         CcSizeNote()
                         IosMenuRow(stringResource(R.string.control_center_look), CcLook.entries.map { it to stringResource(it.label) }, state.ccLook, model::setCcLook, tag = "cc-look")
@@ -527,7 +529,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         }
                         }
                     }
-                    if (ccV2 && state.folioPanels) ControlCenterSettingsCards(state, model, onEditControlCenter)
+                    if (ccV2 && state.folioPanels && FoldDuoCuts.FOLIO_CONTROL_CENTER) ControlCenterSettingsCards(state, model, onEditControlCenter)
                     }
                     if (page == CustomizationPage.SEARCH) SettingsCard(stringResource(R.string.spotlight)) {
                         IosMenuRow(stringResource(R.string.search_with_enter),
@@ -1840,6 +1842,8 @@ internal val SettingsEntries: List<Triple<Int, Int?, CustomizationPage>> = Setti
 internal fun availableSettingsEntries(context: android.content.Context): List<Triple<Int, Int?, CustomizationPage>> {
     // Widget Size is gone from Settings while widgets fill exactly two rows (WIDGETS_FILL_ROWS), so it isn't offered as a result.
     return SettingsEntries.filter { it.first != R.string.widget_size || !FeatureGate.WIDGETS_FILL_ROWS.isOpen(context) }
+            // Fold Duo: nothing for the Dynamic Island or Fold Duo's Control Center, which are gone (FoldDuoCuts).
+            .filter { (title, _, page) -> !FoldDuoCuts.removedSetting(title, page) }
             // Storage is held back for supporters and Folio Dev (FeatureGate.STORAGE), so search doesn't offer it to anyone else.
             .filter { it.third != CustomizationPage.STORAGE || FeatureGate.STORAGE.isOpen(context) }
             // Adjust island is held back for supporters and Folio Dev (FeatureGate.ISLAND_ADJUST), so search doesn't offer it to anyone else.

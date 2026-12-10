@@ -2087,7 +2087,7 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         .put("tweakOptions", JSONObject().apply { s.tweakOptions.forEach { (id, m) -> put(id, JSONObject(m as Map<*, *>)) } }).put("notificationAppRow", s.notificationAppRow)
         .put("pageScrub", s.pageScrub).put("reduceMotion", s.reduceMotion).put("wallpaperMotion", s.wallpaperMotion).put("liveIcons", s.liveIcons).put("liveIconLook", s.liveIconLook)
         .put("triggerActions", JSONObject().apply { s.triggerActions.forEach { (k, v) -> put(k, v) } })
-        .put("todayWidgets", JSONArray().apply { s.todayWidgets.forEach { put(JSONObject().put("id", it.id).put("size", it.size.name)) } })
+        .put("todayNewsAdded", true).put("todayWidgets", JSONArray().apply { s.todayWidgets.forEach { put(JSONObject().put("id", it.id).put("size", it.size.name)) } })
         .put("folderColors", JSONObject().apply { s.folderColors.forEach { (id, c) -> put(id, c) } })
         .put("folderSizes", JSONObject().apply { s.folderSizes.forEach { (id, sz) -> put(id, JSONObject().put("w", sz.width.toDouble()).put("h", sz.height.toDouble())) } })
         .put("bigClockStyles", JSONObject().apply { s.bigClockStyles.forEach { (slot, st) ->
@@ -2363,9 +2363,11 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         wallpaperMotion = j.optBoolean("wallpaperMotion", true), liveIcons = j.optBoolean("liveIcons", true),
         liveIconLook = j.optString("liveIconLook", "AUTO").takeIf { it in setOf("AUTO", "LIGHT", "DARK") } ?: "AUTO",
         triggerActions = j.optJSONObject("triggerActions")?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } } ?: emptyMap(),
-        todayWidgets = j.optJSONArray("todayWidgets")?.let { a -> (0 until a.length()).mapNotNull { i ->
+        todayWidgets = (j.optJSONArray("todayWidgets")?.let { a -> (0 until a.length()).mapNotNull { i ->
             a.optJSONObject(i)?.let { o -> runCatching { TodayWidget(o.getInt("id"), TodaySize.valueOf(o.getString("size"))) }.getOrNull() }
-        } } ?: DEFAULT_TODAY_WIDGETS,
+        } } ?: DEFAULT_TODAY_WIDGETS)
+            // Fold Duo: the news joins a Today View saved before it had any, once; taken out after that, it stays out.
+            .let { if (j.optBoolean("todayNewsAdded", false)) it else TodayWidgets.add(it, TODAY_NEWS) },
         folderColors = j.optJSONObject("folderColors")?.let { o -> o.keys().asSequence().associateWith { o.getLong(it) } } ?: emptyMap(),
         // Defensive against a hand-edited or older-build settings file, the same way pageStyles coerces iconScale.
         folderSizes = j.optJSONObject("folderSizes")?.let { o -> o.keys().asSequence().mapNotNull { id ->

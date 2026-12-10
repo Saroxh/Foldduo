@@ -11,6 +11,21 @@ internal object FoldDuoCuts {
     /** Control Center is always Android's own Quick Settings; Fold Duo's Notification Center stays. */
     const val FOLIO_CONTROL_CENTER = false
 
+    /** Settings pages that are only about the island. */
+    private val islandPages = setOf(CustomizationPage.ISLAND, CustomizationPage.ISLAND_APPS, CustomizationPage.ISLAND_ADVANCED)
+
+    /** Rows elsewhere that only set up the island or Fold Duo's Control Center. */
+    private val removedRows = setOf(
+        R.string.dynamic_island, R.string.live_activities_under_the_status_bar, R.string.island_always_at_camera,
+        R.string.control_center, R.string.control_center_side, R.string.control_center_size, R.string.control_center_look,
+        R.string.cc_media_page, R.string.cc_connectivity_page, R.string.cc_open_on, R.string.cc_slider_ticks, R.string.cc_close_after,
+        R.string.cc_wifi_name, R.string.cc_reset, R.string.pull_target_title,
+    )
+
+    /** Whether Settings search should leave out the row [title] on [page]: it sets up something Fold Duo removed. */
+    fun removedSetting(title: Int, page: CustomizationPage): Boolean =
+        (!ISLAND && (page in islandPages || title in removedRows)) || (!FOLIO_CONTROL_CENTER && title in removedRows)
+
     /** Whether a request for [panel] may draw Fold Duo's own panel, or must go to Android's. */
     fun ownsPanel(panel: ShadePanel): Boolean = panel != ShadePanel.QUICK_SETTINGS || FOLIO_CONTROL_CENTER
 }
@@ -20,3 +35,6 @@ internal const val FOLDDUO_DISCOVER_BUTTON = false
 
 /** Fold Duo: moving an app onto another one swaps the two; nothing else on the page shifts. */
 internal const val SWAP_ON_MOVE = true
+
+/** Fold Duo: weather and other measures in metric (°C), even with a US English phone. */
+internal const val FOLDDUO_METRIC = true

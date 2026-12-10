@@ -76,7 +76,8 @@ internal object WeatherRepository {
           try {
             load(app)
             val now = System.currentTimeMillis()
-            val unit = weatherUnitFor(Locale.getDefault().country)
+            // Fold Duo: always metric (°C), whatever country the phone's language is set to.
+            val unit = if (FOLDDUO_METRIC) WeatherUnit.CELSIUS else weatherUnitFor(Locale.getDefault().country)
             val saved = cache.value
             val savedFresh = weatherCacheFresh(saved, now, saved?.latitude ?: 0.0, saved?.longitude ?: 0.0, unit)
             // A last known place costs nothing; only without one, and without a good answer, does the phone get asked to find itself.

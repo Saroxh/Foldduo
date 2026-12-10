@@ -143,6 +143,7 @@
     <string name="dock_handle_on_the_rail_edge">Dock handle on the side bar edge</string>
     <string name="dynamic_island">Dynamic Island</string>
     <string name="island_always_at_camera">Always Show at the Camera</string>
+    <string name="foldduo_iphone_notification_center">iPhone-Style Notification Center</string>
     <!-- Fold Duo: the Claude widget's buttons, as on Claude's iOS widget. -->
     <string name="claude_widget_chat">Chat</string>
     <string name="claude_widget_camera">Camera</string>
