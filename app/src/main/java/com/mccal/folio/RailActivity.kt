@@ -288,6 +288,8 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
         }
         val onTap = {
             when {
+                // Fold Duo: once open, a tap on the island (not on its buttons) opens the activity's app.
+                expanded && live != null -> { expanded = false; onOpen(live) }
                 media != null || callControls -> expanded = !expanded
                 live != null -> onOpen(live)
                 else -> ((content as? IslandContent.Event)?.event as? IslandEvent.Message)?.let(onMessage)
@@ -309,7 +311,7 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
                 if (card && live != null) ExpandedCardContent(live) { expanded = false; onOpen(live) }
             }
             Box(Modifier.shadow(8.dp, RoundedCornerShape(width / 2)).clip(RoundedCornerShape(width / 2)).background(Color.Black)
-                .clickable(pressed, null, onClickLabel = if (media != null || callControls) stringResource(if (expanded) R.string.collapse else R.string.expand) else describe(content, islandStrings)) { onTap() }
+                .clickable(pressed, null, onClickLabel = if (expanded && live != null) stringResource(R.string.open_1_s, live.title) else if (media != null || callControls) stringResource(R.string.expand) else describe(content, islandStrings)) { onTap() }
                 .semantics { contentDescription = describe(content, islandStrings) }.testTag("vertical-island"))
             leading()
             trailing()
