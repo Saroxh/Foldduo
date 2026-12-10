@@ -73,7 +73,7 @@ internal val SETUP_STATE_KEYS = setOf(
     "dockRecentDots", "dockMagnify", SettingKeys.DOCK_EVERYWHERE, "island", SettingKeys.ISLAND_EVERYWHERE,
     SettingKeys.ISLAND_EVENTS_OFF, SettingKeys.ISLAND_ALERTS, SettingKeys.ISLAND_ALERT_APPS_OFF,
     SettingKeys.ISLAND_HIDE_FULL_SCREEN, SettingKeys.ISLAND_HIDE_LANDSCAPE, SettingKeys.ISLAND_HIDE_LANDSCAPE_INNER,
-    "railActivitiesUnderStatus", "islandIdle", SettingKeys.BUTTON_BAR, SettingKeys.BUTTON_BAR_HEIGHT, SettingKeys.BUTTON_BAR_WIDTH,
+    "railActivitiesUnderStatus", "islandIdle", "coverIphone", SettingKeys.BUTTON_BAR, SettingKeys.BUTTON_BAR_HEIGHT, SettingKeys.BUTTON_BAR_WIDTH,
     SettingKeys.BUTTON_BAR_ANDROID_ORDER, SettingKeys.BUTTON_BAR_LIGHT, SettingKeys.BUTTON_BAR_FADE,
     // Control Center, notifications and the shade
     "ccControls", "ccLayout", "ccSize", "ccCentered", "ccLeft", "ccLook", "ccMediaPage", "ccConnectivityPage", "ccOpenOn",

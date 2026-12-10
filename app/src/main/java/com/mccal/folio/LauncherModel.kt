@@ -233,6 +233,8 @@ data class LauncherState(
     val railActivities: Boolean = false,
     /** Fold Duo: a small black pill always sits around the camera, like iPhone's Dynamic Island at rest. */
     val islandIdle: Boolean = true,
+    /** Fold Duo: folded, the cover screen is laid out like an iPhone (status bar on top, dock along the bottom), not iPhone Duo's Side Bar. */
+    val coverIphone: Boolean = true,
     /** iOS "Newly Downloaded Apps": false = App Library only (Android's way), true = also add to Home. */
     val addNewAppsToHome: Boolean = false,
     /** Beta: save Home before big changes so they can be restored (Settings › Backup › Layout History). */
@@ -455,6 +457,15 @@ internal fun LauncherState.withPreset(screen: LayoutScreen, preset: LayoutPreset
     LayoutScreen.INNER -> copy(expanded = preset)
     LayoutScreen.INNER_UPRIGHT -> if (portrait != null) copy(portrait = preset) else copy(expanded = preset)
 }
+
+/**
+ * Fold Duo: Home as [screen] shows it. Folded, the cover screen gets an iPhone's Home: Android's status bar along the top (with
+ * the island at the camera) and the dock as a bar along the bottom, instead of iPhone Duo's Side Bar. The inner screen keeps
+ * the Duo layout. Only what Home reads changes; nothing here is saved.
+ */
+internal fun LauncherState.forScreen(screen: LayoutScreen): LauncherState =
+    if (screen != LayoutScreen.COVER || !coverIphone) this
+    else copy(verticalStatus = false, railActivities = false, compact = compact.copy(dockPlacement = DockPlacement.BOTTOM))
 
 /** The saved layout [screen] uses: the upright inner screen falls back to the inner one until it has its own. */
 fun LauncherState.presetFor(screen: LayoutScreen): LayoutPreset = when (screen) {
@@ -1263,6 +1274,7 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     fun setStackRotate(value: Boolean) = updateSettings(soon = false) { it.copy(stackRotate = value) }
     fun setRailActivities(value: Boolean) = updateSettings(soon = false) { it.copy(railActivities = value) }
     fun setIslandIdle(value: Boolean) = updateSettings(soon = false) { it.copy(islandIdle = value) }
+    fun setCoverIphone(value: Boolean) = updateSettings(soon = false) { it.copy(coverIphone = value) }
     /** The look before the last theme was applied, so Undo can put it back. */
     var themeUndo: FolioTheme? = null
         private set
@@ -2056,7 +2068,7 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         // The old switch is kept, so a backup restored in an earlier Folio still opens the same way.
         .put("ncSplit", s.ncLayout == NcLayout.FULL_SCREEN).put("shadeOverApps", s.shadeOverApps).put("shadePull", s.shadePull).put("shadePullTab", s.shadePullTab).put("pullTarget", s.pullTarget.name)
         .put("widgetStacks", JSONObject().apply { s.widgetStacks.forEach { (slot, ids) -> put(slot.toString(), JSONArray(ids)) } })
-        .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("addNewAppsToHome", s.addNewAppsToHome)
+        .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("coverIphone", s.coverIphone).put("addNewAppsToHome", s.addNewAppsToHome)
         .put("layoutHistory", s.layoutHistory).put("dockRecentDots", s.dockRecentDots)
         .put("installedTweaks", JSONArray(s.installedTweaks.toList()))
         .put("folderColumns", s.folderColumns).put("folderBackground", s.folderBackground.name)
@@ -2303,6 +2315,7 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         stackRotate = j.optBoolean("stackRotate", true),
         railActivities = j.optBoolean("railActivitiesUnderStatus", false),
         islandIdle = j.optBoolean("islandIdle", true),
+        coverIphone = j.optBoolean("coverIphone", true),
         addNewAppsToHome = j.optBoolean("addNewAppsToHome", false),
         layoutHistory = j.optBoolean("layoutHistory", false), dockRecentDots = j.optBoolean("dockRecentDots", false),
         folderColumns = j.optInt("folderColumns", 0).takeIf { it in setOf(0, 3, 4) } ?: 0,

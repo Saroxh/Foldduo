@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private val homeZoomIn = mutableIntStateOf(0)
     private val homeZoomBack = mutableIntStateOf(0)
     private var openedAppFromHome = false
+    private var resumedBefore = false
     private val searchRequests = mutableIntStateOf(0)
     /** Opened from Android Settings (Home app gear / "Additional settings in the app"). */
     private val settingsRequests = mutableIntStateOf(0)
@@ -201,8 +202,11 @@ class MainActivity : ComponentActivity() {
             val powerFlagsOn = powerFlags[0]
             val solidGlass = savedState.reduceTransparency || highContrast || PowerLook.solid(savedState, powerFlagsOn)
             val beforePower = FocusPages.effective(if (safeMode.value) SafeMode.effective(savedState) else savedState)
+            // Fold Duo: folded, Home reads the cover's iPhone layout (LauncherState.forScreen).
+            val screenConfig = androidx.compose.ui.platform.LocalConfiguration.current
+            val homeScreen = layoutScreenFor(screenConfig.screenWidthDp.toFloat(), screenConfig.screenHeightDp.toFloat(), screenConfig.classScale)
             val state = rememberDisguised(PowerLook.effective(beforePower, powerFactor, powerFlagsOn)
-                .let { if (savedState.reduceTransparency || highContrast) it.withSolidGlass() else it })
+                .let { if (savedState.reduceTransparency || highContrast) it.withSolidGlass() else it }.forScreen(homeScreen))
             val settingsLook = if (PowerLook.stills(savedState, powerFlagsOn)) PowerLook.forSettings(state, beforePower, powerFactor, savedState.reduceTransparency || highContrast) else null
             androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(31_000); SafeMode.markStable(this@MainActivity) }
             // A restored backup (or its Undo) rewrote the saved look: Home reads it again, so a later change in Settings
@@ -456,9 +460,9 @@ class MainActivity : ComponentActivity() {
                 // The launcher blurs behind every overlay with the same spring the overlay uses.
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()
                     .graphicsLayer {
+                    // Scale only: a see-through Home would be drawn offscreen every frame, which is what made closing an app stutter.
                     val zoom = homeZoom.value
                     scaleX = zoom; scaleY = zoom
-                    alpha = (1f - (zoom - 1f) * 4f).coerceIn(.5f, 1f)
                     val p = overlayProgress
                     // Fixed radius while any overlay is showing: a constant blur is cached by the RenderThread,
                     // whereas animating the radius re-blurred the whole Home every frame (~14ms of GPU per
@@ -644,17 +648,32 @@ class MainActivity : ComponentActivity() {
         Diagnostics.event(getString(R.string.home_hidden))
         Diagnostics.checkpoint(this, visible = false)
     }
+    /** Runs [work] now, or after Home's return animation when [returning] from an app, while Home is still in front. */
+    private fun afterReturn(returning: Boolean, work: () -> Unit) {
+        if (!returning) { work(); return }
+        window.decorView.postDelayed({ if (!isFinishing && !isDestroyed) work() }, HOME_RETURN_SETTLE_MS)
+    }
+
     override fun onResume() {
         super.onResume()
+        // Any return after Home was covered (not its very first start) defers the upkeep below, so a close never stutters.
+        val backAfterStop = stoppedSinceHome && resumedBefore
+        resumedBefore = true
         stoppedSinceHome = false
-        if (openedAppFromHome || homeZoom.value != 1f) homeZoomBack.intValue++
+        // Fold Duo: coming back from an app, Home settles first and does its upkeep (reloading apps, the update check, the
+        // widget report) once the return animation is over, so the close runs smooth instead of stuttering on that work.
+        val zoomBack = openedAppFromHome || homeZoom.value != 1f
+        if (zoomBack) homeZoomBack.intValue++
+        val returningFromApp = zoomBack || backAfterStop
         openedAppFromHome = false
-        SoftwareUpdate.afterUpdate(this)
-        SoftwareUpdate.startCheckIfDue(this)
         FolioForeground.visible.value = true
         Diagnostics.event("Home shown (${Diagnostics.screenSummary(this).substringBefore(',')})")
-        widgets.refreshReport()
-        Diagnostics.checkpoint(this, visible = true)
+        afterReturn(returningFromApp) {
+            SoftwareUpdate.afterUpdate(this)
+            SoftwareUpdate.startCheckIfDue(this)
+            widgets.refreshReport()
+            Diagnostics.checkpoint(this, visible = true)
+        }
         FolioActions.home = java.lang.ref.WeakReference(this)
         model.syncFocus()
         // Unlock arrived just before Home resumed: show the cover now.
@@ -670,10 +689,13 @@ class MainActivity : ComponentActivity() {
         if (discover != null) window.decorView.doOnPreDraw {
             it.postOnAnimation { if (DiscoverSession.host.get() === discover) DiscoverSession.dismiss() }
         }
-        model.refresh(); appearance.refresh(systemDark()); updateDefaultHome()
-        window.decorView.post {
-            if (!isFinishing && !isDestroyed && !LiveDiscover.viewport.isEmpty)
-                LiveDiscover.prepare(this, LiveDiscover.viewport, LiveDiscover.pageWidth)
+        appearance.refresh(systemDark())
+        afterReturn(returningFromApp) {
+            model.refresh(); updateDefaultHome()
+            window.decorView.post {
+                if (!isFinishing && !isDestroyed && !LiveDiscover.viewport.isEmpty)
+                    LiveDiscover.prepare(this, LiveDiscover.viewport, LiveDiscover.pageWidth)
+            }
         }
     }
 
@@ -778,7 +800,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) setStatusMode(model.state.value.verticalStatus)
+        if (hasFocus) setStatusMode(sideBarStatusNow())
     }
     override fun onSaveInstanceState(outState: Bundle) {
         widgets.save(outState)
@@ -1057,7 +1079,13 @@ class MainActivity : ComponentActivity() {
         }
         // Folding, Display size, Smallest width or split screen can bring Android's status bar back over the Side Bar
         // status; hide it again once the new layout is in place.
-        window.decorView.post { setStatusMode(model.state.value.verticalStatus) }
+        window.decorView.post { setStatusMode(sideBarStatusNow()) }
+    }
+
+    /** Whether the Side Bar status shows on the screen Home is on now: off on the cover's iPhone layout (Fold Duo). */
+    private fun sideBarStatusNow(): Boolean {
+        val c = resources.configuration
+        return model.state.value.forScreen(layoutScreenFor(c.screenWidthDp.toFloat(), c.screenHeightDp.toFloat(), c.classScale)).verticalStatus
     }
 
     private fun setStatusMode(vertical: Boolean) {
@@ -1108,5 +1136,7 @@ internal fun panelBackdropSnapshotWanted(blurPx: Float, pagesOpen: Boolean, sett
     !safeMode && blurPx >= 2f && !pagesOpen && !settingsPeeking
 
 /** Fold Duo: how far Home pushes in behind an opening app, and the spring it settles back on (about iOS's 0.5 s, damping 0.86). */
-internal const val HOME_ZOOM_OUT = 1.1f
+internal const val HOME_ZOOM_OUT = 1.08f
+/** How long after coming back from an app Home waits before its upkeep: the return spring is about settled by then. */
+internal const val HOME_RETURN_SETTLE_MS = 550L
 internal val HOME_ZOOM_SPRING = androidx.compose.animation.core.spring<Float>(dampingRatio = .86f, stiffness = 520f)
