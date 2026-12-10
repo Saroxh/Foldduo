@@ -222,8 +222,10 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
         // have the height, so the island stays slim and its controls open in a card beside the rail instead.
         val room = maxOf(camera.centerY(), windowHeight - camera.centerY()).toDp()
         val alongEdge = room >= 330.dp
-        val grown = expanded && alongEdge
-        val card = expanded && !alongEdge
+        // Fold Duo: a trip (maps, transit) opens its card beside the rail: its instruction needs the width.
+        val trip = live as? IslandActivity.Navigation
+        val grown = expanded && alongEdge && trip == null
+        val card = expanded && (!alongEdge || trip != null)
         val width by androidx.compose.animation.core.animateDpAsState(if (grown) 76.dp else thickness,
             FolioMotion.spring(.74f to 420f), label = "vertical island width")
         val glyph = thickness - 14.dp
@@ -254,6 +256,9 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     }
                     live is IslandActivity.Call && !live.incoming -> CircleGlyph(Icons.Rounded.Call, IslandGreen, glyph)
+                    // Fold Duo: Google Maps' turn arrow (or a transit line's badge) rather than the app's icon.
+                    trip?.maneuver != null -> androidx.compose.foundation.Image(trip.maneuver.asImageBitmap(), trip.title, Modifier.size(glyph),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                     // Events carry a word beside their icon on the wide pill; standing upright there's only room for the icon.
                     content is IslandContent.Event && content.event !is IslandEvent.Message -> when (val e = content.event) {
                         is IslandEvent.Charging -> CircleGlyph(Icons.Rounded.Bolt, IslandGreen, glyph)
@@ -275,7 +280,12 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
                     is IslandActivity.Call -> if (!live.incoming) Chronometer(remember(live.key) { live.since ?: System.currentTimeMillis() }, false, IslandGreen, 10.sp)
                     is IslandActivity.Timer -> Chronometer(live.base, live.countDown, IslandOrange, 10.sp)
                     is IslandActivity.Progress -> Ring(live.fraction, 18.dp)
-                    is IslandActivity.Navigation, null -> when (val e = (content as? IslandContent.Event)?.event) {
+                    // Fold Duo: how far to the next turn, or how long until the stop.
+                    is IslandActivity.Navigation -> (tripShort(live.title) ?: tripShort(live.subtitle) ?: tripShort(live.eta))?.let {
+                        Text(it, color = Color.White, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            maxLines = 2, lineHeight = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                    null -> when (val e = (content as? IslandContent.Event)?.event) {
                         is IslandEvent.Charging -> Text("${e.level ?: ""}%", color = IslandGreen, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                         is IslandEvent.Silent -> Text(stringResource(if (e.on) R.string.state_on else R.string.state_off), color = Color.White, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                         is IslandEvent.Focus -> Text(stringResource(if (e.on) R.string.state_on else R.string.state_off), color = Color.White, fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
@@ -290,7 +300,7 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
             when {
                 // Fold Duo: once open, a tap on the island (not on its buttons) opens the activity's app.
                 expanded && live != null -> { expanded = false; onOpen(live) }
-                media != null || callControls -> expanded = !expanded
+                media != null || callControls || trip != null -> expanded = !expanded
                 live != null -> onOpen(live)
                 else -> ((content as? IslandContent.Event)?.event as? IslandEvent.Message)?.let(onMessage)
             }
@@ -311,7 +321,7 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
                 if (card && live != null) ExpandedCardContent(live) { expanded = false; onOpen(live) }
             }
             Box(Modifier.shadow(8.dp, RoundedCornerShape(width / 2)).clip(RoundedCornerShape(width / 2)).background(Color.Black)
-                .clickable(pressed, null, onClickLabel = if (expanded && live != null) stringResource(R.string.open_1_s, live.title) else if (media != null || callControls) stringResource(R.string.expand) else describe(content, islandStrings)) { onTap() }
+                .clickable(pressed, null, onClickLabel = if (expanded && live != null) stringResource(R.string.open_1_s, live.title) else if (media != null || callControls || trip != null) stringResource(R.string.expand) else describe(content, islandStrings)) { onTap() }
                 .semantics { contentDescription = describe(content, islandStrings) }.testTag("vertical-island"))
             leading()
             trailing()

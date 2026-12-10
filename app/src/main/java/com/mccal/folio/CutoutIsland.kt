@@ -966,6 +966,9 @@ internal fun ExpandedCardContent(activity: IslandActivity, onOpen: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(FolioSpace.COMPACT.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clip(RoundedCornerShape(FolioRadius.ROW.dp)).clickable(onClick = onOpen)) {
             if (activity is IslandActivity.Call) CallAvatar(activity, 44.dp)
+            // Fold Duo: a trip shows its turn arrow or line badge whole, not cropped like album art.
+            else if (activity is IslandActivity.Navigation && activity.maneuver != null) Image(activity.maneuver.asImageBitmap(), null, Modifier.size(44.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit)
             else ((activity as? IslandActivity.Media)?.art ?: activity.icon)?.let { Image(it.asImageBitmap(), null, Modifier.size(44.dp).clip(RoundedCornerShape(11.dp)),
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
             Spacer(Modifier.width(12.dp))
@@ -979,6 +982,7 @@ internal fun ExpandedCardContent(activity: IslandActivity, onOpen: () -> Unit) {
                     else -> null
                 }
                 subtitle?.let { Text(it, color = IslandInk.copy(alpha = .6f), fontSize = FolioType.FOOTNOTE.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                (activity as? IslandActivity.Navigation)?.eta?.let { Text(it, color = IslandGreen, fontSize = FolioType.FOOTNOTE.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             when (activity) {
                 is IslandActivity.Call -> if (!activity.incoming) Chronometer(remember(activity.key) { activity.since ?: System.currentTimeMillis() }, false, IslandGreen, 20.sp)

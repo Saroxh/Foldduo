@@ -121,9 +121,12 @@ sealed interface IslandActivity {
     data class Timer(override val packageName: String, override val title: String, override val icon: Bitmap?,
         val base: Long, val countDown: Boolean, val key: String) : IslandActivity
 
-    /** Turn-by-turn navigation. */
+    /**
+     * Turn-by-turn navigation, or a trip under way in a transit or ride app (Fold Duo). [maneuver] is the picture the app
+     * puts in its notification: Google Maps' turn arrow, a line's badge in Transit. [eta] is its small line (arrival time).
+     */
     data class Navigation(override val packageName: String, override val title: String, val subtitle: String?,
-        override val icon: Bitmap?, val key: String) : IslandActivity
+        override val icon: Bitmap?, val key: String, val maneuver: Bitmap? = null, val eta: String? = null) : IslandActivity
 }
 
 /** Short-lived system moments the island briefly shows, like iPhone's Dynamic Island. */
@@ -390,6 +393,18 @@ class IslandListenerService : NotificationListenerService() {
         return OVERFLOW_TITLE.matches(title)
     }
 
+    /** Fold Duo: a notification for a trip under way: navigation, a transit ride, a car on its way. */
+    private fun tripNotification(sbn: StatusBarNotification): Boolean {
+        val n = sbn.notification
+        if (n.category == Notification.CATEGORY_NAVIGATION) return true
+        // Media sessions, calls and timers have their own island; a download or upload is not a trip.
+        if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || CallControls.isCall(n) || n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)) return false
+        if (n.category == Notification.CATEGORY_TRANSPORT || n.category == Notification.CATEGORY_PROGRESS) return false
+        if (sbn.packageName in TRIP_APPS && n.extras.getCharSequence(Notification.EXTRA_TITLE) != null) return true
+        // Android 16 Live Updates (Notification.FLAG_PROMOTED_ONGOING).
+        return n.flags and FLAG_PROMOTED_ONGOING != 0 && n.extras.getCharSequence(Notification.EXTRA_TITLE) != null
+    }
+
     /** Calls, navigation and timers outrank media, as on iPhone. */
     private fun currentOngoing(): IslandActivity? {
         val ongoing = runCatching { activeNotifications }.getOrNull().orEmpty()
@@ -413,10 +428,15 @@ class IslandListenerService : NotificationListenerService() {
                 canMute = CallControls.intent(n, CallControls.Kind.MUTE) != null,
                 canSpeaker = CallControls.intent(n, CallControls.Kind.SPEAKER) != null)
         }
-        ongoing.firstOrNull { it.notification.category == Notification.CATEGORY_NAVIGATION }?.let { sbn ->
-            val extras = sbn.notification.extras
+        // Fold Duo: navigation, and trips in maps, transit and ride apps (Transit, Citymapper, Uber…), which don't all mark
+        // their notification as navigation; Android 16's Live Updates (promoted ongoing notifications) count too.
+        ongoing.firstOrNull { tripNotification(it) }?.let { sbn ->
+            val n = sbn.notification
+            val extras = n.extras
             return IslandActivity.Navigation(sbn.packageName, title(sbn) ?: getString(R.string.island_navigating),
-                extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(), appIcon(sbn.packageName), sbn.key)
+                extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(), appIcon(sbn.packageName), sbn.key,
+                maneuver = runCatching { n.getLargeIcon()?.loadDrawable(this)?.toBitmap(96, 96) }.getOrNull(),
+                eta = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.takeIf { it.isNotBlank() })
         }
         ongoing.firstOrNull { it.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) }?.let { sbn ->
             val n = sbn.notification
@@ -665,3 +685,18 @@ class IslandListenerService : NotificationListenerService() {
         }
     }
 }
+
+/** Fold Duo: maps, transit and ride apps whose ongoing notification is a trip, even when not marked as navigation. */
+private val TRIP_APPS = setOf(
+    "com.google.android.apps.maps", "com.waze", "com.thetransitapp.droid", "com.citymapper.app.release", "com.tranzmate",
+    "com.here.app.maps", "app.organicmaps", "net.osmand", "net.osmand.plus", "com.sygic.aura", "com.mapbox.navigation",
+    "com.ubercab", "com.ubercab.eats", "me.lyft.android", "com.dd.doordash", "com.skipthedishes.android", "com.instacart.client",
+)
+
+/** Android 16's flag for a Live Update (Notification.FLAG_PROMOTED_ONGOING), read by value so older SDKs build. */
+private const val FLAG_PROMOTED_ONGOING = 0x00040000
+
+/** Fold Duo: the distance or time to show on the slim island, "300 m" or "4 min" out of "300 m · Turn left". */
+internal fun tripShort(text: String?): String? = text?.let { TRIP_SHORT.find(it)?.value?.replace(Regex("\\s+"), " ") }
+
+private val TRIP_SHORT = Regex("""\d+(?:[.,]\d+)?\s?(?:km|mi|ft|m|min|h)\b""", RegexOption.IGNORE_CASE)

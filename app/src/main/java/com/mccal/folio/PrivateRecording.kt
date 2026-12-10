@@ -226,6 +226,6 @@ internal fun redactActivity(activity: IslandActivity, standIn: AppEntry?, neutra
         is IslandActivity.Progress -> activity.copy(title = "", subtitle = null, icon = icon)
         is IslandActivity.Call -> activity.copy(title = "", icon = icon, avatar = null)
         is IslandActivity.Timer -> activity.copy(title = "", icon = icon)
-        is IslandActivity.Navigation -> activity.copy(title = "", subtitle = null, icon = icon)
+        is IslandActivity.Navigation -> activity.copy(title = "", subtitle = null, icon = icon, maneuver = null, eta = null)
     }
 }
