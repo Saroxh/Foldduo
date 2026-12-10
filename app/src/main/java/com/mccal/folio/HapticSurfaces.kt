@@ -29,7 +29,8 @@ internal fun hapticsFor(base: HapticFeedback, surface: HapticSurface, off: Set<H
  */
 @Composable
 internal fun HapticSurfaceHost(surface: HapticSurface, off: Set<HapticSurface>, content: @Composable () -> Unit) {
-    val base = LocalSurfaceHaptics.current ?: LocalHapticFeedback.current
+    // Over other apps there is no Home window to provide the haptics, so the phone's own are wrapped here; on Home they already are.
+    val base = LocalSurfaceHaptics.current ?: iosHaptics(LocalHapticFeedback.current)
     CompositionLocalProvider(LocalHapticFeedback provides hapticsFor(base, surface, off), content = content)
 }
 

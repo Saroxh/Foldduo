@@ -70,7 +70,7 @@ internal fun CcSidePicker(selected: CcSide, enabled: Boolean = true, onSelect: (
 }
 
 /**
- * The look choice as three small panels, each with four tiles drawn the way that look draws them over a colorful backdrop (Clear is see-through,
+ * The look choice as four small panels, each with four tiles drawn the way that look draws them over a colorful backdrop (Clear is see-through,
  * Frosted smoky, Solid opaque), so the difference shows before it is picked. A tap applies it at once; TalkBack reads each as one choice.
  */
 @Composable
@@ -81,17 +81,20 @@ internal fun CcLookPicker(selected: CcLook, onSelect: (CcLook) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             CcLook.entries.forEach { look ->
                 val on = look == selected
-                val tile = when (look) { CcLook.CLEAR -> Color.White.copy(alpha = .16f); CcLook.FROSTED -> FolioGlass.frostedTile; CcLook.SOLID -> FolioColors.MenuSurface }
-                val edge = if (look == CcLook.CLEAR) Color.White.copy(alpha = .5f) else Color.Transparent
+                val tile = when (look) {
+                    CcLook.CLEAR -> Color.White.copy(alpha = .16f); CcLook.FROSTED -> FolioGlass.frostedTile; CcLook.SOLID -> FolioColors.MenuSurface
+                    CcLook.LIQUID -> Color.White.copy(alpha = .18f)
+                }
+                val edge = when (look) { CcLook.CLEAR -> Color.White.copy(alpha = .5f); CcLook.LIQUID -> Color.White.copy(alpha = .8f); else -> Color.Transparent }
                 Column(Modifier.heightIn(min = FolioTouch.MIN.dp).selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(look) }
                     .semantics(mergeDescendants = true) {}.padding(FolioSpace.TINY.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpace.TINY.dp)) {
-                    Box(Modifier.size(88.dp, 64.dp).clip(RoundedCornerShape(FolioRadius.CONTROL.dp))
+                    Box(Modifier.size(72.dp, 56.dp).clip(RoundedCornerShape(FolioRadius.CONTROL.dp))
                         .background(Brush.linearGradient(listOf(FolioColors.Blue, FolioColors.Purple, FolioColors.Orange)))
                         .border(if (on) 2.dp else 1.dp, if (on) FolioColors.Blue else ink.copy(alpha = .2f), RoundedCornerShape(FolioRadius.CONTROL.dp)).padding(8.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             repeat(2) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    repeat(2) { Box(Modifier.size(width = 32.dp, height = 18.dp).clip(RoundedCornerShape(FolioRadius.CONTROL.dp)).background(tile).border(1.dp, edge, RoundedCornerShape(FolioRadius.CONTROL.dp))) }
+                                    repeat(2) { Box(Modifier.size(width = 24.dp, height = 16.dp).clip(RoundedCornerShape(FolioRadius.CONTROL.dp)).background(tile).border(1.dp, edge, RoundedCornerShape(FolioRadius.CONTROL.dp))) }
                                 }
                             }
                         }

@@ -27,6 +27,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -148,7 +149,7 @@ internal fun TopPanels(panel: ShadePanel?, progress: () -> Float, status: Device
     // Clear glass is as light as the backdrop allows: how bright the backdrop picture is sets the dim and the tiles (the tone eases between values).
     val backdrop = LocalShadeBackdropImage.current
     val targetTone = androidx.compose.runtime.remember(backdrop, ccLook) {
-        if (ccLook == CcLook.CLEAR && backdrop != null) {
+        if ((ccLook == CcLook.CLEAR || ccLook == CcLook.LIQUID) && backdrop != null) {
             ccClearTone(ccBrightness(IntArray(backdrop.width * backdrop.height).also { backdrop.readPixels(it) }), dimScale = dim)
         } else CC_DEFAULT_TONE
     }
@@ -242,7 +243,8 @@ internal fun TopPanels(panel: ShadePanel?, progress: () -> Float, status: Device
                         translationY = pulled
                     } else {
                         translationY = -lift * (1f - p) + pulled
-                        scaleX = .92f + .08f * p; scaleY = scaleX
+                        // iOS grows Control Center out of its corner and lets it overshoot a touch before it settles (Reduce Motion: no overshoot).
+                        scaleX = ccOpenScale(p, slideReduce); scaleY = scaleX
                         transformOrigin = TransformOrigin(1f, 0f)
                     }
                 }
@@ -733,7 +735,15 @@ enum class PanelSize(@androidx.annotation.StringRes val label: Int, val cell: Dp
  * (3.5:1 for white text on the Lab's backdrop, so best on a dark wallpaper), Frosted gives them dark smoky tiles with no plate behind (about 9:1), Solid is the
  * opaque look it had before (10.6:1).
  */
-enum class CcLook(@androidx.annotation.StringRes val label: Int) { CLEAR(R.string.cc_look_clear), FROSTED(R.string.cc_look_frosted), SOLID(R.string.cc_look_solid) }
+enum class CcLook(@androidx.annotation.StringRes val label: Int) {
+    CLEAR(R.string.cc_look_clear), FROSTED(R.string.cc_look_frosted), SOLID(R.string.cc_look_solid),
+    /**
+     * iOS 26's Control Center: Clear glass's see-through tiles (with the same contrast-safe tone), plus a rim of light that is bright on
+     * the top-left edge and fades around the tile, a soft sheen inside its top half, and controls that are switched on turned bright white
+     * with their symbol in its color. Tiles swell a little under the finger, the way Liquid Glass answers a touch.
+     */
+    LIQUID(R.string.cc_look_liquid),
+}
 
 internal val LocalCcLook = androidx.compose.runtime.compositionLocalOf { CcLook.CLEAR }
 
@@ -763,6 +773,22 @@ internal class CcPageBack {
     fun goBack(): Boolean = back?.invoke() == true
 }
 
+/**
+ * How big Control Center is at [progress] 0 (closed) to 1 (open): it grows from [CC_OPEN_FROM] on an ease-out-back curve, so it passes full size
+ * by about 1 percent near the end and comes back, as the iPhone's does. Under Reduce Motion it is the plain line it was. Pure, so the ends are tested.
+ */
+internal fun ccOpenScale(progress: Float, reduce: Boolean): Float {
+    val t = progress.coerceIn(0f, 1f)
+    if (reduce) return .92f + .08f * t
+    val c1 = 1.4f
+    val c3 = c1 + 1f
+    val u = t - 1f
+    val eased = 1f + c3 * u * u * u + c1 * u * u
+    return CC_OPEN_FROM + (1f - CC_OPEN_FROM) * eased
+}
+
+internal const val CC_OPEN_FROM = .9f
+
 /** One page of Control Center: Controls pages are numbered from 0 when the controls need more than one. */
 internal data class CcPageSpec(val page: CcPage, val index: Int)
 
@@ -771,7 +797,7 @@ internal fun ccPageSpecs(controlsPages: Int, extra: List<CcPage>): List<CcPageSp
 
 private val CcLook.tile: Color
     @Composable get() = when (this) {
-        CcLook.CLEAR -> {
+        CcLook.CLEAR, CcLook.LIQUID -> {
             // The tile's black and white fills as one color: black first, then white over it (see CcGlassTone).
             val t = LocalCcTone.current
             val alpha = 1f - (1f - t.tileBlack) * (1f - t.tileWhite)
@@ -787,6 +813,26 @@ private val CcLook.edge: androidx.compose.foundation.BorderStroke get() = when (
     CcLook.CLEAR -> androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.White.copy(alpha = .42f), Color.White.copy(alpha = .12f))))
     CcLook.FROSTED -> androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .14f))
     CcLook.SOLID -> FolioGlass.edge
+    // Light from the top left: bright on that edge, almost gone along the sides, catching again at the bottom right.
+    CcLook.LIQUID -> androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(Color.White.copy(alpha = .78f), Color.White.copy(alpha = .10f), Color.White.copy(alpha = .06f), Color.White.copy(alpha = .40f))))
+}
+
+/**
+ * The inside of a Liquid Glass tile: a sheen across its top half, the way light lies on curved glass, and a faint glow along its bottom edge.
+ * Drawn behind the tile's content and inside its clip, with nothing animated, so it costs one cached gradient per tile.
+ */
+private fun Modifier.ccLiquidSheen(): Modifier = drawWithCache {
+    val top = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = .16f), Color.Transparent), startY = 0f, endY = size.height * .55f)
+    val bottom = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = .07f)), startY = size.height * .7f, endY = size.height)
+    onDrawBehind { drawRect(top); drawRect(bottom) }
+}
+
+/** The Liquid Glass sheen and rim on a control of [shape], or nothing in the other looks. */
+@Composable
+private fun Modifier.ccGlass(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val look = LocalCcLook.current
+    return if (look == CcLook.LIQUID) ccLiquidSheen().border(look.edge, shape) else this
 }
 
 /** The width of "00:00" in bold, in em, with air (measured about 2.72 at 112 sp): the time is sized by the room it has. */
@@ -1836,7 +1882,12 @@ internal object CcSettle {
     fun alpha(progress: Float): Float = progress.coerceIn(0f, 1f)
     fun scale(progress: Float): Float = SCALE_FROM + (1f - SCALE_FROM) * progress.coerceIn(0f, 1f)
     fun blurRadiusDp(progress: Float): Float = BLUR_DP * (1f - progress.coerceIn(0f, 1f))
+    /** The extra size while the spring carries a control past 1 (at most about 3 percent), so it lands with a small bounce. */
+    fun overshoot(progress: Float): Float = if (progress > 1f) (progress - 1f) * (1f - SCALE_FROM) * 4f else 0f
 }
+
+/** The settle-in spring: a little under-damped, so the grid lands with the faint bounce iOS's Control Center has. */
+private val CC_SETTLE_SPRING = .62f to 420f
 
 /**
  * The arrival of Control Center, one shot and never a loop: once the panel is open each control fades in, grows from 92 percent and clears from a 6 dp
@@ -1853,13 +1904,14 @@ private fun Modifier.ccSettleIn(index: Int, open: Boolean, edit: Boolean): Modif
         if (!open) return@LaunchedEffect
         progress.snapTo(0f)
         delay(index.coerceAtMost(CC_SETTLE_COUNT - 1) * CC_SETTLE_STAGGER_MS.toLong())
-        progress.animateTo(1f, FolioMotion.spring(FolioMotion.Quick))
+        // An iOS spring that lands a hair past full size and settles back, instead of easing in flat.
+        progress.animateTo(1f, FolioMotion.spring(CC_SETTLE_SPRING))
     }
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     return graphicsLayer {
         val p = progress.value
         alpha = CcSettle.alpha(p)
-        val scale = CcSettle.scale(p)
+        val scale = CcSettle.scale(p) + CcSettle.overshoot(p)
         scaleX = scale; scaleY = scale
         val radius = CcSettle.blurRadiusDp(p) * density
         renderEffect = if (radius >= .5f) androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Decal) else null
@@ -2043,6 +2095,7 @@ private fun Modifier.mediaSeekable(media: IslandActivity.Media, duration: Long, 
 private fun Module(modifier: Modifier, color: Color? = null, content: @Composable BoxScope.() -> Unit) {
     val look = LocalCcLook.current
     Box(modifier.clip(RoundedCornerShape(26.dp)).background(color ?: look.tile)
+        .then(if (look == CcLook.LIQUID) Modifier.ccLiquidSheen() else Modifier)
         .border(look.edge, RoundedCornerShape(26.dp)), content = content)
 }
 
@@ -2053,12 +2106,20 @@ private fun Module(modifier: Modifier, color: Color? = null, content: @Composabl
 @Composable
 private fun Modifier.ccPress(pressed: Boolean): Modifier {
     val reduce = LocalReduceMotion.current
-    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed && !reduce) CC_PRESS_SCALE else 1f, FolioMotion.spring(FolioMotion.Quick), label = "tile press")
-    val alpha by androidx.compose.animation.core.animateFloatAsState(if (pressed) .88f else 1f, FolioMotion.spring(FolioMotion.Quick), label = "tile press alpha")
+    // Liquid Glass swells a little under the finger and stays bright, the way iOS 26's glass answers a touch; the other looks dip and dim.
+    val liquid = LocalCcLook.current == CcLook.LIQUID
+    val down = if (liquid) CC_LIQUID_PRESS_SCALE else CC_PRESS_SCALE
+    // Like iOS: the press goes in quickly and firmly, and the release springs back past rest a touch before it settles.
+    val spec = if (pressed) FolioMotion.spring<Float>(FolioMotion.Quick) else FolioMotion.spring<Float>(CC_RELEASE_SPRING)
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed && !reduce) down else 1f, spec, label = "tile press")
+    val alpha by androidx.compose.animation.core.animateFloatAsState(if (pressed && !liquid) .88f else 1f, FolioMotion.spring(FolioMotion.Quick), label = "tile press alpha")
     return graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
 }
 
 private const val CC_PRESS_SCALE = .94f
+private const val CC_LIQUID_PRESS_SCALE = 1.06f
+/** The release spring: under-damped, so a tile overshoots its size a little and settles, as iOS's controls do. */
+private val CC_RELEASE_SPRING = .5f to 520f
 
 /**
  * The page a swipe along the page strip lands on: a drag of [travel] pixels (down is positive) that is at least [threshold] moves one page, down to
@@ -2085,7 +2146,7 @@ internal fun RoundToggle(icon: ImageVector, label: String, on: Boolean, accent: 
     val stateText = stringResource(if (on) R.string.state_on else R.string.state_off)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    Box(Modifier.size(size).ccPress(pressed).clip(CircleShape).background(if (on) accent else LocalCcLook.current.toggleOff)
+    Box(Modifier.size(size).ccPress(pressed).clip(CircleShape).background(if (on) accent else LocalCcLook.current.toggleOff).ccGlass(CircleShape)
         .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current) { haptic.toggle(!on); onClick() }
         .semantics { contentDescription = label; stateDescription = stateText; role = androidx.compose.ui.semantics.Role.Switch },
         contentAlignment = Alignment.Center) {
@@ -2100,10 +2161,17 @@ private fun SquareToggle(icon: ImageVector, label: String, on: Boolean, accent: 
     val state = caption?.takeIf { it.isNotEmpty() } ?: stringResource(if (on) R.string.state_on else R.string.state_off)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    Box(Modifier.size(size).ccPress(pressed).clip(RoundedCornerShape(size * .3f)).background(if (on) accent else LocalCcLook.current.tile)
+    // Liquid Glass turns a control that is on bright white with its symbol in its color, as iOS 26 does; the other looks fill it with the color.
+    val liquidOn = on && LocalCcLook.current == CcLook.LIQUID
+    val shape = RoundedCornerShape(size * .3f)
+    Box(Modifier.size(size).ccPress(pressed).clip(shape).background(if (liquidOn) Color.White.copy(alpha = .94f) else if (on) accent else LocalCcLook.current.tile).ccGlass(shape)
         .clickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = androidx.compose.ui.semantics.Role.Button) { haptic.toggle(!on); onClick() }
         .semantics { contentDescription = label; stateDescription = state }, contentAlignment = Alignment.Center) {
-        val ink = if (on && accent == Color.White) Color.Black else Color.White
+        val ink = when {
+            liquidOn -> if (accent == Color.White) Color.Black else accent
+            on && accent == Color.White -> Color.Black
+            else -> Color.White
+        }
         if (caption.isNullOrEmpty()) Icon(icon, null, tint = ink, modifier = Modifier.size(size * .4f))
         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, null, tint = ink, modifier = Modifier.size(size * .34f))
@@ -2127,7 +2195,7 @@ private fun MediaVolumeBar(value: Float, width: Dp, cell: Dp, ticks: Boolean, en
         else -> Icons.AutoMirrored.Rounded.VolumeUp
     }
     val height = maxOf(cell * .5f, FolioTouch.MIN.dp)
-    Box(Modifier.size(width, height).clip(RoundedCornerShape(height / 2)).background(LocalCcLook.current.tile)
+    Box(Modifier.size(width, height).clip(RoundedCornerShape(height / 2)).background(LocalCcLook.current.tile).ccGlass(RoundedCornerShape(height / 2))
         .then(if (!enabled) Modifier else Modifier
             .pointerInput(Unit) { detectTapGestures { at -> onValue((at.x / size.width).coerceIn(0f, 1f)) } }
             .pointerInput(Unit) {
@@ -2163,7 +2231,7 @@ private fun TallSlider(icon: ImageVector, label: String, value: Float, width: Dp
     var dragging by remember { mutableStateOf(false) }
     val readout by androidx.compose.animation.core.animateFloatAsState(if (dragging) 1f else 0f, FolioMotion.spring(FolioMotion.Quick), label = "slider readout")
     val holdLabel = stringResource(R.string.cc_show_options)
-    Box(Modifier.size(width, height).clip(RoundedCornerShape(width * .36f)).background(LocalCcLook.current.tile)
+    Box(Modifier.size(width, height).clip(RoundedCornerShape(width * .36f)).background(LocalCcLook.current.tile).ccGlass(RoundedCornerShape(width * .36f))
         // A press and hold that does not move opens the control's card; a drag that starts first cancels it.
         .then(if (onLongPress == null) Modifier else Modifier.pointerInput(Unit) {
             detectTapGestures(onLongPress = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onLongPress() })

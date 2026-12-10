@@ -418,8 +418,8 @@ class MainActivity : ComponentActivity() {
                     if (scale == 1f) d else androidx.compose.ui.unit.Density(d.density * scale, d.fontScale)
                 },
                 LocalTintOptions provides tintOptionsFor(state, androidx.compose.ui.platform.LocalConfiguration.current.fitsRegularHomeLayout()),
-                LocalSurfaceHaptics provides (if (state.haptics) androidx.compose.ui.platform.LocalHapticFeedback.current else NoHaptics),
-                androidx.compose.ui.platform.LocalHapticFeedback provides (if (state.haptics) androidx.compose.ui.platform.LocalHapticFeedback.current else NoHaptics),
+                LocalSurfaceHaptics provides (if (state.haptics) iosHaptics(androidx.compose.ui.platform.LocalHapticFeedback.current) else NoHaptics),
+                androidx.compose.ui.platform.LocalHapticFeedback provides (if (state.haptics) iosHaptics(androidx.compose.ui.platform.LocalHapticFeedback.current) else NoHaptics),
                 LocalIconLook provides IconLook(state.iconStyle, androidx.compose.ui.graphics.Color(iconTint), state.iconShape, state.iconPack, privateBadgeStyle(state.badgeStyle, privateView), state.badgeColor, state.liveIcons, state.liveIconLook, state.badgeLook, state.badgeSize),
                 LocalFocusLock provides FocusPages.lock(savedState),
                 LocalAppIconStyles provides state.appIconStyles,
