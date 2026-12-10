@@ -234,11 +234,12 @@ internal fun WidgetSlot(id: Int, slot: Int, controller: WidgetController, modifi
             val fit = minOf(1f, if (needW > 0f) maxWidth.value / needW else 1f, if (needH > 0f) maxHeight.value / needH else 1f)
                 .coerceAtLeast(WIDGET_MIN_FIT)
             val look = LocalGlassLook.current
+            val slotW = maxWidth; val slotH = maxHeight
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(FolioRadius.PANEL.dp)).background(Glass.copy(alpha = look.widget * .6f)),
                 contentAlignment = Alignment.Center) {
                 key(id) {
                     AndroidView(factory = { context -> FoldLog.timed("widget views") { controller.host.createView(context, id, info) } },
-                        modifier = Modifier.requiredSize(maxWidth / fit, maxHeight / fit)
+                        modifier = Modifier.requiredSize(slotW / fit, slotH / fit)
                             .graphicsLayer { scaleX = fit; scaleY = fit })
                 }
             }
