@@ -564,7 +564,7 @@ class MainActivity : ComponentActivity() {
                     }) else null) { showWhatsNew.value = false; whatsNewRequested.value = false; WhatsNew.markSeen(this@MainActivity) }
                 // With live activities in the side rail, the camera island on Home keeps only its brief events.
                 // Fold Duo: the resting pill keeps the island at the camera even with live activities off, like iPhone's.
-                if ((state.island || state.islandIdle) && !standByShowing.value) CutoutIsland(IslandListenerService.activity.collectAsStateWithLifecycle().value
+                if (FoldDuoCuts.ISLAND && (state.island || state.islandIdle) && !standByShowing.value) CutoutIsland(IslandListenerService.activity.collectAsStateWithLifecycle().value
                     ?.takeIf { state.island }
                     ?.takeUnless { it is IslandActivity.Call && "CALL" in state.islandEventsOff }
                     ?.takeUnless { state.railActivities && state.verticalStatus && !overlayOpen }, state.islandEventsOff + "BLUETOOTH", idlePill = state.islandIdle) {
@@ -576,7 +576,7 @@ class MainActivity : ComponentActivity() {
                     ccControls = state.ccControls, onCcControls = model::setCcControls, ccLayout = state.ccLayout, onCcLayout = model::setCcLayout,
                     ccSize = state.ccSize, ccCentered = state.ccCentered, ccLeft = state.ccLeft, ncLayout = state.ncLayout, ccLook = state.ccLook, ccOptions = state.ccOptions,
                     focusModes = state.focusModes, activeFocus = state.activeFocus, onFocus = model::setFocus,
-                    onSwitchPanel = { topPanel.value = it }) }
+                    onSwitchPanel = { openSystemShade(it) }) }
                 }
                 HapticSurfaceHost(HapticSurface.SPOTLIGHT, state.hapticOff) { SpotlightOverlay(spotlightVisible.value, { OverlayBack.shown(overlayProgress, OverlayBack.swipe.value) }, state, onClose = { spotlightVisible.value = false },
                     onLaunch = { launchApp(it) },
@@ -731,7 +731,8 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun openSystemShade(panel: ShadePanel) {
-        if (model.state.value.folioPanels) topPanel.value = panel else openAndroidShade(panel)
+        // Fold Duo: Control Center is always Android's Quick Settings (FoldDuoCuts).
+        if (model.state.value.folioPanels && FoldDuoCuts.ownsPanel(panel)) topPanel.value = panel else { topPanel.value = null; openAndroidShade(panel) }
     }
 
     internal fun openAndroidShade(panel: ShadePanel) {

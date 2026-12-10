@@ -131,12 +131,13 @@ internal fun TopPanels(panel: ShadePanel?, progress: () -> Float, status: Device
     val wide = config.fitsRegularHomeLayout()
     // The preview pane (0.7.0 gate): Full screen on a window 700 dp wide or more puts the open notification beside the list.
     val previewPane = rememberGateOpen(FeatureGate.NC_PREVIEW_PANE)
-    val shape = shadeShape(ncLayout, wide, config.screenWidthDp > config.screenHeightDp, config.screenWidthDp,
+    // Fold Duo: Control Center is Android's, so Side by side never draws Fold Duo's beside the notifications (FoldDuoCuts).
+    val shape = shadeShape(if (!FoldDuoCuts.FOLIO_CONTROL_CENTER && ncLayout == NcLayout.SIDE_BY_SIDE) NcLayout.CARD else ncLayout, wide, config.screenWidthDp > config.screenHeightDp, config.screenWidthDp,
         LocalHinge.current?.active == true || LocalShadeOverApps.current, current, showClock, previewPane)
     // A card or two cards leave Home visible, so the dim is lighter than for a panel that fills the screen.
     val dim = if (shape == ShadeShape.CARD || shape == ShadeShape.BOTH) .6f else 1f
     // The switch between the panels is only drawn where one panel stands alone (two cards side by side already show both) and while its gate is open.
-    val switcher: ((ShadePanel) -> Unit)? = onSwitchPanel?.takeIf { shape != ShadeShape.BOTH && FeatureGate.PANEL_SWITCH.isOpen(LocalContext.current) }
+    val switcher: ((ShadePanel) -> Unit)? = onSwitchPanel?.takeIf { shape != ShadeShape.BOTH && FoldDuoCuts.FOLIO_CONTROL_CENTER && FeatureGate.PANEL_SWITCH.isOpen(LocalContext.current) }
     // Where both panels stand alone at the top (any width: a phone, the open screen, a tablet), the switch is drawn once, at the top centre, and stays where it
     // is while the two panels cross-fade under it. A card, a clock beside the list or a window too short for the extra row keeps its switch inside the panel.
     val hingedOrOverApps = LocalHinge.current?.active == true || LocalShadeOverApps.current

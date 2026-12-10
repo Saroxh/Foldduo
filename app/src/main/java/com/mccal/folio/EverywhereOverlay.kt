@@ -289,7 +289,7 @@ internal class EverywhereOverlay(private val service: AccessibilityService) {
             if (!s.crackgate || !FeatureGate.CRACKGATE.isOpen(service)) CrackgateOwner.stop() else CrackgateOwner.onFolioReduceMotion(s.reduceMotion)
         }
         val content = islandContent.value
-        val islandWanted = s.islandEverywhere && !home && content != null
+        val islandWanted = FoldDuoCuts.ISLAND && s.islandEverywhere && !home && content != null
         val pullPossible = pullStripWanted(s.shadePull, s.shadeOverApps, s.folioPanels, SafeMode.active, home, false)
         watchFullScreen(!home && (s.buttons.on || (islandWanted && s.islandHideFullScreen) || pullPossible))
         val stripJoins = pullPossible && !fullScreen && !pullStrip.showing
@@ -342,7 +342,7 @@ internal class EverywhereOverlay(private val service: AccessibilityService) {
     fun openShade(panel: ShadePanel): Boolean {
         val config = readShadeConfig()
         val locked = service.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked ?: true
-        if (!shadeOverAppsWanted(config.overApps, config.panels, SafeMode.active, locked, panel)) return false
+        if (!FoldDuoCuts.ownsPanel(panel) || !shadeOverAppsWanted(config.overApps, config.panels, SafeMode.active, locked, panel)) return false
         shadePanel.value = panel
         shadeTimer?.cancel(); shadeTimer = scope.launch { kotlinx.coroutines.delay(SHADE_WAIT_MS); closeShade() }
         shade?.removeCallbacks(shadeRemoval) // opened again while it was closing: keep it
@@ -492,7 +492,7 @@ internal class EverywhereOverlay(private val service: AccessibilityService) {
     /** A pull on the strip or on one of the tabs: Folio's panel, or the phone's own, by the choice made in Settings. */
     private fun pullFromEdge(panel: ShadePanel) {
         // The choice is read now, at the pull, so changing it needs no restart. A panel that is not Folio's here is the phone's own.
-        if (!pullOpensFolio(panel, settings.value.pullTarget)) { SystemShadeAccessibilityService.open(service, panel); return }
+        if (!FoldDuoCuts.ownsPanel(panel) || !pullOpensFolio(panel, settings.value.pullTarget)) { SystemShadeAccessibilityService.open(service, panel); return }
         // Through the same transparent entry a shortcut uses: a shade opened with an activity of ours in front gets the blur behind it,
         // and one opened from the service alone did not on the Android 17 emulator (the blur layer stayed invisible).
         val entry = if (panel == ShadePanel.NOTIFICATIONS) ShadeShortcutNotifications::class.java else ShadeShortcutQuickSettings::class.java
