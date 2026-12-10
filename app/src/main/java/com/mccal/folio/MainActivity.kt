@@ -570,6 +570,12 @@ class MainActivity : ComponentActivity() {
                     ?.takeUnless { state.railActivities && state.verticalStatus && !overlayOpen }, state.islandEventsOff + "BLUETOOTH", idlePill = state.islandIdle) {
                     IslandListenerService.open(this@MainActivity, it)
                 }
+                // Fold Duo: the island by the side key, only while a live activity runs (SideKeyIsland).
+                if (FOLDDUO_SIDE_ISLAND && state.island && !standByShowing.value && !overlayOpen) SideKeyIsland(
+                    IslandListenerService.activity.collectAsStateWithLifecycle().value
+                        ?.takeUnless { it is IslandActivity.Call && "CALL" in state.islandEventsOff }) {
+                    IslandListenerService.open(this@MainActivity, it)
+                }
                 androidx.compose.runtime.CompositionLocalProvider(LocalShadeBackdropImage provides panelBackdrop, LocalShadeBackdropPending provides panelStandIn) {
                 HapticSurfaceHost(HapticSurface.CONTROL_CENTER, state.hapticOff) { TopPanels(topPanel.value, { OverlayBack.shown(overlayProgress, OverlayBack.swipe.value) }, deviceStatus, onClose = { topPanel.value = null },
                     onSystemPanel = { openAndroidShade(it) }, showClock = state.notificationClock, grouped = state.groupNotifications, sections = state.notificationSections,

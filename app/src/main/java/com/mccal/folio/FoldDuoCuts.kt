@@ -44,3 +44,6 @@ internal const val FOLDDUO_APP_DRAWER = true
 
 /** Fold Duo: a swipe up on a Home page opens Claude. */
 internal const val FOLDDUO_SWIPE_UP_CLAUDE = true
+
+/** Fold Duo: an upright island on the right edge, by the side key, while a live activity runs (SideKeyIsland). */
+internal const val FOLDDUO_SIDE_ISLAND = true

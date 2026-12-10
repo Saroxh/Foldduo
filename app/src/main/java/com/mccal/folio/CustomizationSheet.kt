@@ -660,6 +660,17 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                     }
                     if (page == CustomizationPage.STATUS) SettingsCard(stringResource(R.string.side_rail)) {
                         SettingsSwitch(stringResource(R.string.cover_iphone_layout), state.coverIphone, model::setCoverIphone, "cover-iphone-switch")
+                        // Fold Duo: the island by the side key, for live activities only (SideKeyIsland). It reads them from notifications.
+                        val sideIslandContext = androidx.compose.ui.platform.LocalContext.current
+                        SettingsSwitch(stringResource(R.string.side_key_island), state.island, { on ->
+                            model.setIsland(on)
+                            if (on && !IslandListenerService.hasAccess(sideIslandContext))
+                                runCatching { sideIslandContext.startActivity(IslandListenerService.accessSettingsIntent(sideIslandContext)) }
+                        }, "side-key-island-switch")
+                        if (state.island && !IslandListenerService.hasAccess(sideIslandContext)) CardAction(stringResource(R.string.allow_notification_access), onClick = {
+                            runCatching { sideIslandContext.startActivity(IslandListenerService.accessSettingsIntent(sideIslandContext)) }
+                        })
+                        CardNote(stringResource(R.string.side_key_island_note))
                         CardNote(stringResource(R.string.cover_iphone_layout_note))
                         SettingsSwitch(stringResource(R.string.left_handed_layout_rail_on_the_left), state.leftHanded, model::setLeftHanded, "left-handed-switch")
                         SettingsSwitch(stringResource(R.string.show_app_names), state.labels, model::setLabels, "label-switch")
