@@ -225,9 +225,22 @@ internal fun WidgetSlot(id: Int, slot: Int, controller: WidgetController, modifi
             Box(contentAlignment = Alignment.Center) { Text(standIn.label, color = Ink, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
         }
         else {
-            key(id) {
-                AndroidView(factory = { context -> FoldLog.timed("widget views") { controller.host.createView(context, id, info) } },
-                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(FolioRadius.PANEL.dp)))
+            // Fold Duo: an app's widget (Claude, Gmail…) sits on the same frosted card as Home's own widgets, with iOS's rounded
+            // corners. A widget that needs more room than its place gives is laid out at the size it needs and scaled down to fit,
+            // as iOS shrinks a widget to its size class, instead of being cut off.
+            val density = LocalDensity.current
+            val needW = info.minWidth / density.density
+            val needH = info.minHeight / density.density
+            val fit = minOf(1f, if (needW > 0f) maxWidth.value / needW else 1f, if (needH > 0f) maxHeight.value / needH else 1f)
+                .coerceAtLeast(WIDGET_MIN_FIT)
+            val look = LocalGlassLook.current
+            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(FolioRadius.PANEL.dp)).background(Glass.copy(alpha = look.widget * .6f)),
+                contentAlignment = Alignment.Center) {
+                key(id) {
+                    AndroidView(factory = { context -> FoldLog.timed("widget views") { controller.host.createView(context, id, info) } },
+                        modifier = Modifier.requiredSize(maxWidth / fit, maxHeight / fit)
+                            .graphicsLayer { scaleX = fit; scaleY = fit })
+                }
             }
         }
     }
@@ -646,3 +659,6 @@ internal fun ExpandedWidgetPreview(
         )
     }
 }
+
+/** Fold Duo: the most an app's widget is shrunk to fit its place; past this it is cut instead of becoming unreadable. */
+internal const val WIDGET_MIN_FIT = .6f

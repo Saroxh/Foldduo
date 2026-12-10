@@ -273,7 +273,8 @@ data class LauncherState(
     val cornerRadius: Float = 40f,
     /** Frost behind Home's widgets (0 = clear, 1 = solid). The Side Bar's is statusStyle.railGlass. */
     val widgetGlass: Float = .26f,
-    val folderColumns: Int = 0,
+    /** Fold Duo: an open folder shows three columns, as on iOS (3 by 3 per screenful). */
+    val folderColumns: Int = 3,
     /** Tweaks the user has added from the Tweak Library; only these show in Settings › Tweaks. */
     val installedTweaks: Set<String> = emptySet(),
     val folderBackground: FolderBackground = FolderBackground.GLASS,
@@ -2071,7 +2072,7 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("coverIphone", s.coverIphone).put("addNewAppsToHome", s.addNewAppsToHome)
         .put("layoutHistory", s.layoutHistory).put("dockRecentDots", s.dockRecentDots)
         .put("installedTweaks", JSONArray(s.installedTweaks.toList()))
-        .put("folderColumns", s.folderColumns).put("folderBackground", s.folderBackground.name)
+        .put("folderColumnsFD", s.folderColumns).put("folderBackground", s.folderBackground.name)
         .put("labelSize", s.labelSize.name).put("motionSpeed", s.motionSpeed.name).put("holdDelay", s.holdDelay.name).put("pageEffect", s.pageEffect.name)
         .put("lastPageEffect", s.lastPageEffect.name)
         .put("packagedEffects", JSONArray().apply { s.packagedEffects.forEach { put(it.toJson()) } })
@@ -2319,7 +2320,8 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         coverIphone = j.optBoolean("coverIphone", true),
         addNewAppsToHome = j.optBoolean("addNewAppsToHome", false),
         layoutHistory = j.optBoolean("layoutHistory", false), dockRecentDots = j.optBoolean("dockRecentDots", false),
-        folderColumns = j.optInt("folderColumns", 0).takeIf { it in setOf(0, 3, 4) } ?: 0,
+        // Fold Duo: read from a key of its own, so a layout saved with Folio's Automatic starts at iOS's three columns.
+        folderColumns = j.optInt("folderColumnsFD", 3).takeIf { it in setOf(0, 3, 4) } ?: 3,
         folderBackground = runCatching { FolderBackground.valueOf(j.optString("folderBackground")) }.getOrDefault(FolderBackground.GLASS),
         labelSize = runCatching { LabelSize.valueOf(j.optString("labelSize")) }.getOrDefault(LabelSize.STANDARD),
         motionSpeed = runCatching { MotionSpeed.valueOf(j.optString("motionSpeed")) }.getOrDefault(MotionSpeed.STANDARD),

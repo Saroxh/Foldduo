@@ -63,7 +63,7 @@ internal val SETUP_STATE_KEYS = setOf(
     "pageEffect", "lastPageEffect", "pageScrub", "holdDelay", "labelSize", "iconStacks", "stackRotate", "triggerActions",
     // Icons, folders and badges
     "iconStyle", "iconTint", "iconShape", "iconPack", "iconTintFromWallpaper", "liveIcons", "liveIconLook",
-    "folderColumns", "folderBackground", "folderColors", "folderSizes",
+    "folderColumns", "folderColumnsFD", "folderBackground", "folderColors", "folderSizes",
     "badgeStyle", "badgeColor", "badgeLook", "badgeSize", "badgesWhenOpened",
     // Look
     "statusStyle", "panelBlur", "widgetGlass", "glassOutline", "tintedGlass", "glassTint", "reduceTransparency", "strongerLabels", "followBatterySaver",

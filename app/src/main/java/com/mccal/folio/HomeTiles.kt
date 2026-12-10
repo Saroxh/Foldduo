@@ -237,12 +237,7 @@ internal fun DockAppColumn(
                             val tint = LocalFolderColors.current[folder.id]?.let { Color(it) }
                             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(corner))
                                 .background(tint?.copy(alpha = .78f) ?: Glass.copy(alpha = .72f)).border(1.dp, Color.White.copy(alpha = .55f), RoundedCornerShape(corner))) {
-                                folder.appIds.take(4).forEachIndexed { i, member ->
-                                    appsById[member]?.let { app ->
-                                        AppIcon(app, null, Modifier.align(when (i) { 0 -> Alignment.TopStart; 1 -> Alignment.TopEnd; 2 -> Alignment.BottomStart; else -> Alignment.BottomEnd })
-                                            .padding((iconSize * .07f).dp).size((iconSize * .38f).dp).clip(RoundedCornerShape(5.dp)))
-                                    }
-                                }
+                                FolderPreviewGrid(folder.appIds, appsById, iconSize)
                             }
                             if (edit.active && savedIndex >= 0) JiggleRemoveButton(stringResource(R.string.remove_folder_from_home, folder.title), inset = 6.dp) {
                                 edit.onRemove(DropTarget.Dock(savedIndex))
@@ -371,13 +366,7 @@ internal fun FolderTile(folder: FolderEntry, apps: Map<String, AppEntry>, size: 
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape((size * .24f).dp))
                 .background(tint?.copy(alpha = .78f) ?: Glass.copy(alpha = .72f)).border(1.dp, Color.White.copy(alpha = .55f), RoundedCornerShape((size * .24f).dp))
                 .testTag("folder-drop-${folder.id}")) {
-            folder.appIds.take(4).forEachIndexed { index, id ->
-                apps[id]?.let { app ->
-                    AppIcon(app, null, Modifier.align(when (index) {
-                        0 -> Alignment.TopStart; 1 -> Alignment.TopEnd; 2 -> Alignment.BottomStart; else -> Alignment.BottomEnd
-                    }).padding(5.dp).size((size * .38f).dp).clip(RoundedCornerShape(6.dp)))
-                }
-            }
+            FolderPreviewGrid(folder.appIds, apps, size)
             }
             val pop = rememberBadgeAppeared(total)
             if (total > 0) IconBadge(total, folderBadge, look.badgeColor.fixed?.let { Color(it) } ?: BadgeRed, look.badgeLook, look.badgeSize.scale, pop = pop)
@@ -484,6 +473,27 @@ internal fun AppTile(app: AppEntry, size: Float, labels: Boolean, modifier: Modi
             // A11Y-13: an icon's label is glanceable chrome in a cell that cannot grow, as on iOS; it follows the font scale to 130%.
             val labelFactor = glanceFontFactor(LocalDensity.current.fontScale)
             HomeLabel(app.label, LocalLabelInk.current ?: ink, labelFactor)
+        }
+    }
+}
+
+/**
+ * Fold Duo: what a folder's icon shows, as on iOS: its first nine apps in a 3 by 3 grid of small icons. [size] is the
+ * folder icon's side in dp.
+ */
+@Composable
+internal fun FolderPreviewGrid(appIds: List<String>, apps: Map<String, AppEntry>, size: Float) {
+    val pad = size * .13f
+    val gap = size * .045f
+    val cell = (size - 2f * pad - 2f * gap) / 3f
+    Box(Modifier.fillMaxSize()) {
+        appIds.take(9).forEachIndexed { index, id ->
+            apps[id]?.let { app ->
+                val column = index % 3; val row = index / 3
+                AppIcon(app, null, Modifier
+                    .offset(x = (pad + column * (cell + gap)).dp, y = (pad + row * (cell + gap)).dp)
+                    .size(cell.dp).clip(RoundedCornerShape((cell * .24f).dp)))
+            }
         }
     }
 }
