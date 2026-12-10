@@ -25,6 +25,13 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # Fold Duo: the same debug key on every run, so each APK installs over the last one. Android refuses an update signed by
+      # another key, and a fresh runner makes a new one. Kept in the Actions cache (not in the repository); the first run saves it.
+      - name: Reuse the debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: foldduo-debug-keystore-v1
       - name: Debug build
         shell: bash
         run: |
