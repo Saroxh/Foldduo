@@ -36,11 +36,17 @@ inner screen.
 - **Claude widget like iOS:** a built-in Claude widget with a Chat pill over Camera and Voice buttons, laid out like
   Claude's iOS widget.
 - **Today View on the left:** the page left of Home is iOS's Today View instead of Google Discover, with no compass button.
+- **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
+- **Swipe up on Home opens Claude.**
+- **App drawer:** the App Library is Android's app list, every app in one A to Z grid of icons with search on top.
+- **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
+  runs (Settings › Status › Live Activities by the Side Key).
+- **News in the Today View**, and **metric** weather (°C).
 - **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
   smooth: background work waits until the animation is over.
 - **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone.
 - **iOS haptics** throughout the app (`IosHaptics.kt`).
-- **No Dynamic Island**, and **Android's Control Center** (Quick Settings). Fold Duo's Notification Center stays.
+- **No camera Dynamic Island**, and **Android's Control Center** (Quick Settings). Fold Duo's Notification Center stays.
 
 Plus everything Folio already does: Notification Center, Spotlight, Today View, Smart Stacks, jiggle mode, App Library,
 Focus modes, iOS-style long-press menus, themes and jailbreak-inspired tweaks.
