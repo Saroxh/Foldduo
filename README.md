@@ -33,6 +33,9 @@ inner screen.
   with a count, and land together: one after another on Home or in the dock, into a folder, or into a new folder.
 - **App widgets fit in:** widgets from other apps (Claude, Gmail…) are drawn as their app made them, with iOS's rounded corners,
   and a widget that needs more room than its place is scaled down to fit instead of being cut off.
+- **Claude widget like iOS:** a built-in Claude widget with a Chat pill over Camera and Voice buttons, laid out like
+  Claude's iOS widget.
+- **Today View on the left:** the page left of Home is iOS's Today View instead of Google Discover, with no compass button.
 - **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
   smooth: background work waits until the animation is over.
 - **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone.
