@@ -1143,7 +1143,7 @@ internal fun TripProgress(fraction: Float) {
  * timer's orange, a cancel or reset in grey. Each does what the Clock app's own button does.
  */
 @Composable
-internal fun TimerButtons(actions: List<IslandAction>) {
+internal fun TimerButtons(actions: List<IslandButton>) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Row(Modifier.fillMaxWidth().padding(top = FolioSpace.TINY.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         actions.forEach { action ->

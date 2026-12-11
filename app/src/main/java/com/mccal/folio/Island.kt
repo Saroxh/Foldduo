@@ -121,7 +121,7 @@ sealed interface IslandActivity {
     data class Timer(override val packageName: String, override val title: String, override val icon: Bitmap?,
         val base: Long, val countDown: Boolean, val key: String,
         /** Fold Duo: the notification's own buttons (pause, resume, cancel, lap, +1 min), for the island's timer card. */
-        val actions: List<IslandAction> = emptyList(),
+        val actions: List<IslandButton> = emptyList(),
         /** Fold Duo: a paused timer or stopwatch: its notification stops counting and shows the time left as text ([text]). */
         val paused: Boolean = false, val text: String? = null) : IslandActivity
 
@@ -478,9 +478,9 @@ class IslandListenerService : NotificationListenerService() {
     }
 
     /** Fold Duo: a notification's buttons, for the island to offer (a timer's pause, resume, cancel…). */
-    private fun islandActions(n: Notification): List<IslandAction> = n.actions.orEmpty().mapNotNull { a ->
+    private fun islandActions(n: Notification): List<IslandButton> = n.actions.orEmpty().mapNotNull { a ->
         val label = a.title?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        IslandAction(label, a.actionIntent ?: return@mapNotNull null)
+        IslandButton(label, a.actionIntent ?: return@mapNotNull null)
     }.take(3)
 
     /**
@@ -729,7 +729,7 @@ internal fun tripShort(text: String?): String? = text?.let { TRIP_SHORT.find(it)
 private val TRIP_SHORT = Regex("""\d+(?:[.,]\d+)?\s?(?:km|mi|ft|m|min|h)\b""", RegexOption.IGNORE_CASE)
 
 /** Fold Duo: a button from an activity's notification: its label and what it does. */
-data class IslandAction(val label: String, val intent: android.app.PendingIntent)
+data class IslandButton(val label: String, val intent: android.app.PendingIntent)
 
 /** Fold Duo: Clock apps, whose ongoing notification is a timer or stopwatch even while paused (not counting). */
 private val CLOCK_APPS = setOf("com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock")
