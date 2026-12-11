@@ -40,6 +40,7 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
   Claude's iOS widget.
 - **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
 - **App drawer:** the App Library is Android's app list, a grid of icons grouped by category (Social, Games, Utilities…), A to Z within each, with search on top.
+  A light tick marks each category as you scroll.
 - **Bluetooth batteries on the Side Bar:** under the phone's status, a small ring with the charge of each connected device that reports one (earbuds, a watch), up to two.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
   runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
@@ -49,6 +50,8 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 - **The page left of Home is the news:** the Today View with search, the date and one tall news card, no suggestions,
   widgets, Google Discover or compass button (no Google app needed; the card's header opens Google News).
 - **Metric** weather (°C), whatever the phone's region.
+- **Photo Shuffle:** a background that moves through photos you pick, on each unlock, hourly or daily (Settings › Wallpaper).
+- **Require Fingerprint:** in an app's menu; the app asks for your fingerprint (or PIN) before it opens from Home.
 - **Weather wallpaper:** a third background choice: the sky outside by day and night, with sun, clouds, rain and snow,
   lightly animated (Settings › Wallpaper).
 - **Unlock onto Home:** the icons zoom in and settle, like iPhone.
