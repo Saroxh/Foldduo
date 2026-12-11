@@ -107,7 +107,7 @@
     <string name="actions">Actions</string>
     <string name="pick_what_gestures_and_events_do_activat">Pick what gestures and events do, Activator-style. Events run while Fold Duo’s Home or gestures service is active.</string>
     <string name="left_of_home">Left of Home</string>
-    <string name="today_view_is_iphone_s_widget_page_searc">Today View is iPhone\'s widget page: search, suggestions and your widgets. Google Discover needs the Google app.</string>
+    <string name="today_view_is_iphone_s_widget_page_searc">Today View is your news page: search, the date and the news, no Google app needed.</string>
     <string name="when_unfolded">When unfolded</string>
     <string name="app_library">App Library</string>
     <string name="group_apps_into_categories">Group apps into categories</string>
@@ -338,7 +338,7 @@
     <string name="turn_on">Turn on</string>
     <string name="no_widgets_found">No Widgets Found</string>
     <string name="welcome_to_folio">Welcome to Fold Duo</string>
-    <string name="onboarding_welcome_detail">An iPhone-style Home Screen for Android, made for foldables. Setup takes about a minute, and you can skip any step.</string>
+    <string name="onboarding_welcome_detail">An iPhone-style Home Screen for Samsung phones, folding or not. Setup takes about a minute, and you can skip any step.</string>
     <string name="continue_button">Continue</string>
     <string name="make_folio_your_home">Make Fold Duo Your Home</string>
     <string name="onboarding_home_detail">So the Home gesture and folding always come back to Fold Duo. You can switch back anytime, or try Fold Duo first: open it from your Home Screen, and press Back to leave.</string>

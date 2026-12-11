@@ -5,20 +5,22 @@
 <h1 align="center">Fold Duo</h1>
 
 <p align="center">
-  <b>An iPhone-style Home Screen for the Galaxy Z Fold 7</b><br>
-  An iPhone layout on the cover screen, iOS folders, motion, icons and haptics.
+  <b>An iPhone-style Home Screen for the Galaxy Z Fold 7, and for Samsung phones that don't fold</b><br>
+  An iPhone layout on the cover screen, iOS folders, motion, icons and haptics, a side-key island for live activities and a news page.
+  Two APKs: <b>Fold Duo</b> for the Fold, <b>Fold Duo Slab</b> for a Galaxy S or A.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-12%2B-3DDC84" alt="Android 12+">
   <img src="https://img.shields.io/badge/root-not%20needed-2E5E66" alt="Root not needed">
   <img src="https://img.shields.io/badge/made%20for-Galaxy%20Z%20Fold%207-6DB7B4" alt="Made for the Galaxy Z Fold 7">
+  <img src="https://img.shields.io/badge/also-slab%20Galaxy%20phones-6DB7B4" alt="Also for Galaxy phones that don't fold">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
 Fold Duo is a personal fork of [Folio](https://github.com/McCal-Codes/folio) by McCal-Codes, an iPhone-inspired Android
 launcher. The goal: make the Galaxy Z Fold 7 look and feel as much like an iPhone as possible, on both the cover and the
-inner screen.
+inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung phone, with the iPhone layout always on.
 
 ## What Fold Duo changes from Folio
 
@@ -35,20 +37,22 @@ inner screen.
   and a widget that needs more room than its place is scaled down to fit instead of being cut off.
 - **Claude widget like iOS:** a built-in Claude widget with a Chat pill over Camera and Voice buttons, laid out like
   Claude's iOS widget.
-- **Today View on the left:** the page left of Home is iOS's Today View instead of Google Discover, with no compass button.
 - **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
 - **App drawer:** the App Library is Android's app list, a grid of icons grouped by category (Social, Games, Utilities…), A to Z within each, with search on top.
 - **Bluetooth batteries on the Side Bar:** under the phone's status, a small ring with the charge of each connected device that reports one (earbuds, a watch), up to two.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
   runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
   (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it.
-- **The Today View is the news:** one tall news card under the date, no suggestions or widgets (no Google app or Discover needed; the header opens Google News). **Metric** weather (°C).
+- **The page left of Home is the news:** the Today View with search, the date and one tall news card, no suggestions,
+  widgets, Google Discover or compass button (no Google app needed; the card's header opens Google News).
+- **Metric** weather (°C), whatever the phone's region.
 - **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
   smooth: background work waits until the animation is over.
 - **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone.
 - **iOS haptics** throughout the app (`IosHaptics.kt`).
 - **No camera Dynamic Island**, and **Android's Control Center** (Quick Settings). Fold Duo's Notification Center stays.
-- **Lighter:** no Google Discover, Simple Mode or Screenshot Mode.
+- **Lighter:** no Google Discover, Simple Mode, Screenshot Mode, Lock Cover, Market or camera island; English and French only.
+- **Fold Duo Slab:** a second APK for phones that don't fold: iPhone layout always, no fold settings, its own app id.
 
 Plus everything Folio already does: Notification Center, Spotlight, Today View, Smart Stacks, jiggle mode, App Library,
 Focus modes, iOS-style long-press menus, themes and jailbreak-inspired tweaks.
