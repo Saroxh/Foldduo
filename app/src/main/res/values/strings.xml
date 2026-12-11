@@ -3411,4 +3411,19 @@
     <string name="shortcut_internet">Internet</string>
     <string name="shortcut_alarms">Alarms</string>
     <string name="shortcut_lock">Lock</string>
+    <!-- Fold Duo: the Shortcuts widget's own page, and the island's diagnostics. -->
+    <string name="shortcuts_note">The tiles the Shortcuts widget holds, in order. The first four show on a small widget; all eight on one as wide as the page.</string>
+    <string name="shortcuts_shown">Shown</string>
+    <string name="shortcuts_more">More Tiles</string>
+    <string name="shortcuts_wide_only">Wide only</string>
+    <string name="shortcut_rotation">Rotation</string>
+    <string name="island_diagnostics">Island Diagnostics</string>
+    <string name="island_diagnostics_note">What the island is reading right now. Useful when it shows the wrong thing for an app.</string>
+    <string name="island_diagnostics_now">Right Now</string>
+    <string name="island_diagnostics_showing">Showing</string>
+    <string name="island_diagnostics_ongoing">Ongoing Notifications</string>
+    <string name="island_diagnostics_progress">Progress</string>
+    <string name="shortcut_add">Add</string>
+    <string name="shortcuts_reset">Reset</string>
+    <string name="island_call">Call</string>
 </resources>

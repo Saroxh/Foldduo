@@ -360,7 +360,10 @@ internal fun BuiltinWidgetCard(id: Int, slot: Int, opensApp: Boolean = false, on
         WEATHER_WIDGET -> WeatherWidgetCard(live = opensApp && !edit.active, onTap = onTap)
         CLAUDE_WIDGET -> ClaudeWidgetCard(live = opensApp, onEdit = onAdd)
         BATTERIES_WIDGET -> BatteriesWidgetCard(live = opensApp, onEdit = onAdd)
-        SHORTCUTS_WIDGET -> ShortcutsWidgetCard(live = opensApp, onEdit = onAdd)
+        // Fold Duo: in edit mode (or in the gallery) a tap goes to its own page, where its tiles are picked.
+        SHORTCUTS_WIDGET -> ShortcutsWidgetCard(live = opensApp, onEdit = {
+            if (!opensApp) onAdd() else context.findMainActivity()?.openSettingsPage(CustomizationPage.SHORTCUTS) ?: onAdd()
+        })
         INFO_WIDGET -> if (slot % 3 == 2) ExpandedCard(onAdd) else GlassCard(onClick = onAdd) {
             Icon(Icons.Rounded.Widgets, null, tint = Color.White, modifier = Modifier.size(28.dp))
             Text(stringResource(R.string.your_widgets), color = Color.White, fontSize = FolioType.SUBHEAD.sp, maxLines = 1)

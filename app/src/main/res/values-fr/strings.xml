@@ -471,4 +471,18 @@
     <string name="shortcut_lock">Verrouiller</string>
     <string name="android_wallpaper">Fond d’écran Android</string>
     <string name="more_options">Plus d’options</string>
+    <string name="shortcuts_note">Les boutons du widget Raccourcis, dans l’ordre. Les quatre premiers s’affichent sur un petit widget, les huit sur un widget pleine largeur.</string>
+    <string name="shortcuts_shown">Affichés</string>
+    <string name="shortcuts_more">Autres boutons</string>
+    <string name="shortcuts_wide_only">Pleine largeur</string>
+    <string name="shortcut_rotation">Rotation</string>
+    <string name="island_diagnostics">Diagnostic de l’îlot</string>
+    <string name="island_diagnostics_note">Ce que l’îlot lit en ce moment. Utile quand il affiche la mauvaise chose pour une app.</string>
+    <string name="island_diagnostics_now">En ce moment</string>
+    <string name="island_diagnostics_showing">Affiché</string>
+    <string name="island_diagnostics_ongoing">Notifications en cours</string>
+    <string name="island_diagnostics_progress">Progression</string>
+    <string name="shortcut_add">Ajouter</string>
+    <string name="shortcuts_reset">Réinitialiser</string>
+    <string name="island_call">Appel</string>
 </resources>

@@ -1045,6 +1045,9 @@ class MainActivity : ComponentActivity() {
     internal val launcherModel: LauncherModel get() = model
     internal fun launchFromWidget(app: AppEntry) = launchApp(app)
 
+    /** Fold Duo: open Settings at [page] (the Shortcuts widget's own page, from a tap on it in edit mode). */
+    internal fun openSettingsPage(page: CustomizationPage) { SettingsLink.page = page; settingsRequests.intValue++ }
+
     private fun launchApp(app: AppEntry, bounds: android.graphics.Rect? = null) {
         // Fold Duo: the app tapped after Create Pair makes the pair instead of opening.
         val pairWith = pairPending?.takeIf { android.os.SystemClock.uptimeMillis() < pairUntil && it.id != app.id && !app.isPair }

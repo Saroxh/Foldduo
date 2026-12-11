@@ -111,7 +111,7 @@ internal class SettingsScroll(private var page: CustomizationPage, offset: Int) 
     fun stateFor(shown: CustomizationPage): ScrollState = states.getOrPut(shown) { ScrollState(0) }
 }
 
-internal enum class CustomizationPage { OVERVIEW, SETUP, WALLPAPER, HOME, STATUS, GESTURES, FOLD, BACKUP, HELP, SIDE_KEY, LOCK, CREDITS, TWEAKS, TWEAK, MARKET, ADVANCED, NOTIFICATIONS, SEARCH, TODAY, ISLAND, PERMISSIONS, FOCUS, FOCUS_MODE, THEMES, COMING_SOON, TWEAK_LIBRARY, SOFTWARE_UPDATE, LIBRARY_TWEAK, ISLAND_APPS, ISLAND_ADVANCED, SUPPORTER, SUPPORTERS, GENERAL, SUPPORT, FOLD_TWEAK, ACCESSIBILITY, SYSTEM_BRIDGE, WHAT_TO_TEST, DEVELOPER, SCREENSHOT_SWAP, STORAGE, ICON_ACTIONS, TIPS, LIBRARY_CATEGORIES;
+internal enum class CustomizationPage { OVERVIEW, SETUP, WALLPAPER, HOME, STATUS, GESTURES, FOLD, BACKUP, HELP, SIDE_KEY, LOCK, CREDITS, TWEAKS, TWEAK, MARKET, ADVANCED, NOTIFICATIONS, SEARCH, TODAY, ISLAND, PERMISSIONS, FOCUS, FOCUS_MODE, THEMES, COMING_SOON, TWEAK_LIBRARY, SOFTWARE_UPDATE, LIBRARY_TWEAK, ISLAND_APPS, ISLAND_ADVANCED, SUPPORTER, SUPPORTERS, GENERAL, SUPPORT, FOLD_TWEAK, ACCESSIBILITY, SYSTEM_BRIDGE, WHAT_TO_TEST, DEVELOPER, SCREENSHOT_SWAP, STORAGE, ICON_ACTIONS, TIPS, LIBRARY_CATEGORIES, SHORTCUTS, ISLAND_DIAGNOSTICS;
 
     /** The page Back returns to: the nav bar button and the system Back gesture both use it. */
     val parent: CustomizationPage get() = when (this) {
@@ -126,6 +126,8 @@ internal enum class CustomizationPage { OVERVIEW, SETUP, WALLPAPER, HOME, STATUS
         SYSTEM_BRIDGE, SCREENSHOT_SWAP -> ADVANCED
         WHAT_TO_TEST -> HELP
         ICON_ACTIONS -> GESTURES
+        SHORTCUTS -> HOME // Fold Duo: the Shortcuts widget's tiles sit with Home's other widget settings
+        ISLAND_DIAGNOSTICS -> GENERAL // Fold Duo: what the island reads, with the other pages you open once
         LIBRARY_CATEGORIES -> SEARCH
         DEVELOPER -> ADVANCED
         MARKET -> TWEAKS // where tweaks come from
@@ -145,6 +147,8 @@ internal enum class CustomizationPage { OVERVIEW, SETUP, WALLPAPER, HOME, STATUS
         STATUS -> R.string.icons_side_bar
         GESTURES -> R.string.gestures_actions
         ICON_ACTIONS -> R.string.icon_actions_title
+        SHORTCUTS -> R.string.shortcuts_widget
+        ISLAND_DIAGNOSTICS -> R.string.island_diagnostics
         LIBRARY_CATEGORIES -> R.string.library_categories
         FOLD -> R.string.fold_displays
         BACKUP -> R.string.backup
@@ -361,6 +365,9 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                 // The old Setup Checklist lives on in Privacy & Permissions (one list of everything Folio can use).
                 CustomizationPage.SETUP -> PermissionsPage(isDefaultHome, onMakeDefault, onShadeSetup)
                 CustomizationPage.COMING_SOON -> ComingSoonPage()
+                // Fold Duo: the Shortcuts widget's tiles, and what the island is reading right now.
+                CustomizationPage.SHORTCUTS -> ShortcutsPage(state, model)
+                CustomizationPage.ISLAND_DIAGNOSTICS -> IslandDiagnosticsPage()
                 CustomizationPage.TIPS -> {
                     val tipsContext = androidx.compose.ui.platform.LocalContext.current
                     TipsPage(onShowWhatsNew = { onClose(); onShowWhatsNew() },
@@ -582,6 +589,11 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             val current = FolioAction.entries.firstOrNull { it.name == state.triggerActions[trigger.name] } ?: FolioAction.NONE
                             IosMenuRow(stringResource(trigger.label), FolioAction.entries.map { it to stringResource(it.label) }, current, { model.setTriggerAction(trigger, it) }, tag = "trigger-${trigger.name.lowercase()}")
                         }
+                    }
+                    // Fold Duo: the Shortcuts widget's own page, beside Home's other widget settings.
+                    if (page == CustomizationPage.HOME && FOLDDUO_SHORTCUTS_WIDGET) SettingsCard(null) {
+                        IosNavRow(stringResource(R.string.shortcuts_widget), null, { onPage(CustomizationPage.SHORTCUTS) }, "shortcuts-settings-row")
+                        CardNote(stringResource(R.string.shortcuts_note))
                     }
                     // Icon Actions, while its gate is open on this phone and Safe Mode is off (as on Home).
                     if (page == CustomizationPage.GESTURES && FeatureGate.ICON_ACTIONS.isOpen(androidx.compose.ui.platform.LocalContext.current) && !SafeMode.active) SettingsCard(null) {
@@ -988,6 +1000,9 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         TweakRow(Icons.Rounded.Save, FolioColors.Value.Gray, stringResource(R.string.backup), "customization-backup") { onPage(CustomizationPage.BACKUP) }
                         MenuDivider()
                         TweakRow(Icons.Rounded.Tune, FolioColors.Value.Gray, stringResource(R.string.advanced), "customization-advanced") { onPage(CustomizationPage.ADVANCED) }
+                        // Fold Duo: what the island reads right now, for working out why it shows what it shows.
+                        MenuDivider()
+                        TweakRow(Icons.Rounded.Troubleshoot, FolioColors.Value.Indigo, stringResource(R.string.island_diagnostics), "customization-island-diagnostics") { onPage(CustomizationPage.ISLAND_DIAGNOSTICS) }
                     }
                     SheetGroup {
                         TweakRow(Icons.Rounded.HelpOutline, FolioColors.Value.Blue, stringResource(R.string.help), "customization-help") { onPage(CustomizationPage.HELP) }
@@ -1653,6 +1668,12 @@ internal val SettingsIndex: List<Triple<Int, Int, CustomizationPage>> = listOf(
  * SettingsSearchCoverageTest fails when a switch, menu or slider is on a page and neither list has it.
  */
 internal val SettingsRows: List<Pair<Int, CustomizationPage>> = listOf(
+    // Fold Duo's own settings and pages, so Settings search finds them too.
+    R.string.shortcuts_widget to CustomizationPage.SHORTCUTS,
+    R.string.island_diagnostics to CustomizationPage.ISLAND_DIAGNOSTICS,
+    R.string.weather_wallpaper to CustomizationPage.WALLPAPER,
+    R.string.photo_shuffle_wallpaper to CustomizationPage.WALLPAPER,
+    R.string.customize_size to CustomizationPage.WALLPAPER,
     R.string.align_dock_with_app_rows to CustomizationPage.HOME,
     R.string.app_icon_size to CustomizationPage.HOME,
     R.string.customize to CustomizationPage.WALLPAPER,

@@ -248,6 +248,8 @@ data class LauncherState(
     val shuffleEvery: String = "UNLOCK",
     /** Fold Duo: app pairs, each two apps that open side by side from one icon ([AppPairs] ids). */
     val appPairs: List<String> = emptyList(),
+    /** Fold Duo: the Shortcuts widget's tiles, in order (keys from [ShortcutKinds]); empty means its own default set. */
+    val shortcutTiles: List<String> = emptyList(),
     /** Fold Duo: car mode, a page of big buttons over Home while the phone is connected to a car. */
     /** iOS "Newly Downloaded Apps": false = App Library only (Android's way), true = also add to Home. */
     val addNewAppsToHome: Boolean = false,
@@ -1304,6 +1306,8 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     fun setAccentFromWallpaper(value: Boolean) = updateSettings(soon = false) { it.copy(accentFromWallpaper = value) }
     fun setWeatherWallpaper(value: Boolean) = updateSettings(soon = false) { it.copy(weatherWallpaper = value) }
     fun setAppLocked(id: String, locked: Boolean) = updateSettings(soon = false) { it.copy(lockedApps = if (locked) it.lockedApps + id else it.lockedApps - id) }
+    /** Fold Duo: the Shortcuts widget's tiles, in the order they show; an empty list goes back to the default set. */
+    fun setShortcutTiles(tiles: List<String>) = updateSettings(soon = false) { it.copy(shortcutTiles = tiles) }
     fun setPhotoShuffle(value: Boolean) = updateSettings(soon = false) { it.copy(photoShuffle = value) }
     fun setShuffleEvery(value: String) = updateSettings(soon = false) { it.copy(shuffleEvery = value) }
     /** Fold Duo: a new app pair from [first] and [second]; it goes on Home at the first free place. */
@@ -2125,7 +2129,7 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         .put("widgetStacks", JSONObject().apply { s.widgetStacks.forEach { (slot, ids) -> put(slot.toString(), JSONArray(ids)) } })
         .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("coverIphone", s.coverIphone).put("iconDarkAutoFD", s.iconDarkAuto).put("accentFromWallpaperFD", s.accentFromWallpaper).put("weatherWallpaperFD", s.weatherWallpaper).put("lockedAppsFD", JSONArray(s.lockedApps.toList()))
         .put("photoShuffleFD", s.photoShuffle).put("shuffleEveryFD", s.shuffleEvery)
-        .put("appPairsFD", JSONArray(s.appPairs)).put("addNewAppsToHome", s.addNewAppsToHome)
+        .put("shortcutTilesFD", JSONArray(s.shortcutTiles)).put("appPairsFD", JSONArray(s.appPairs)).put("addNewAppsToHome", s.addNewAppsToHome)
         .put("layoutHistory", s.layoutHistory).put("dockRecentDots", s.dockRecentDots)
         .put("installedTweaks", JSONArray(s.installedTweaks.toList()))
         .put("folderColumnsFD", s.folderColumns).put("folderBackground", s.folderBackground.name)
@@ -2381,6 +2385,7 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         photoShuffle = j.optBoolean("photoShuffleFD", false),
         shuffleEvery = j.optString("shuffleEveryFD", "UNLOCK"),
         appPairs = j.optJSONArray("appPairsFD")?.let { a -> (0 until a.length()).map(a::getString) } ?: emptyList(),
+        shortcutTiles = j.optJSONArray("shortcutTilesFD")?.let { a -> (0 until a.length()).map(a::getString) } ?: emptyList(),
         addNewAppsToHome = j.optBoolean("addNewAppsToHome", false),
         layoutHistory = j.optBoolean("layoutHistory", false), dockRecentDots = j.optBoolean("dockRecentDots", false),
         // Fold Duo: read from a key of its own, so a layout saved with Folio's Automatic starts at iOS's three columns.
