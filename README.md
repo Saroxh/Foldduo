@@ -41,7 +41,7 @@ inner screen.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
   runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
   (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it.
-- **News in the Today View** (no Google app or Discover needed; the header opens Google News), and **metric** weather (°C).
+- **The Today View is the news:** one tall news card under the date, no suggestions or widgets (no Google app or Discover needed; the header opens Google News). **Metric** weather (°C).
 - **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
   smooth: background work waits until the animation is over.
 - **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone.
