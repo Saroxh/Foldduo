@@ -56,15 +56,19 @@ Focus modes, iOS-style long-press menus, themes and jailbreak-inspired tweaks.
 ## Install
 
 Download the latest APK from [Releases](https://github.com/Saroxh/Foldduo/releases), open it on the phone and allow the
-install, then press Home and pick **Fold Duo**. Every push to `main` also builds an APK:
-Actions › Build APK › latest run › Artifacts › `foldduo-apk`.
+install, then press Home and pick **Fold Duo**. Every push to `main` also builds the APKs:
+Actions › Build APK › latest run › Artifacts › `foldduo-apk` (and `foldduo-slab-apk`).
+
+**Phone that doesn't fold (a Galaxy S, A…)?** Take `FoldDuoSlab-<version>.apk` instead: **Fold Duo Slab**, the same
+launcher with the iPhone layout always on (status along the top, dock along the bottom) and no fold settings (fold
+animation, fold timing, staying awake when closing). It is a separate app, so it never replaces the Fold build.
 
 APKs are the optimized "fast" build (R8, not debuggable), all signed with the same key, so each one installs over the
 last and keeps your layout.
 
 ## Releases
 
-Adding `release-notes/<version>.md` on `main` builds the APK and publishes the GitHub release `foldduo-v<version>`
+Adding `release-notes/<version>.md` on `main` builds both APKs (Fold Duo and Fold Duo Slab) and publishes the GitHub release `foldduo-v<version>`
 with that file as its notes (`.github/workflows/foldduo-release.yml`).
 
 ## Build
@@ -72,6 +76,8 @@ with that file as its notes (`.github/workflows/foldduo-release.yml`).
 ```bash
 ./gradlew :app:assembleFast
 adb install -r app/build/outputs/apk/fast/app-fast.apk
+# Fold Duo Slab, for a phone that doesn't fold:
+./gradlew :app:assembleFast -PfoldduoSlab=true
 ```
 
 Tests: `./gradlew :app:testDebugUnitTest`
