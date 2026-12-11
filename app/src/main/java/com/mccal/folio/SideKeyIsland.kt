@@ -156,8 +156,9 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
         val second: SecondItem? = when {
             transient -> null
             activity != null -> when {
-                activity !is IslandActivity.Media && media != null -> SecondItem.Live(media!!)
+                // A timer comes before the music: it is the one that ends.
                 activity !is IslandActivity.Timer && timer != null -> SecondItem.Live(timer!!)
+                activity !is IslandActivity.Media && media != null -> SecondItem.Live(media!!)
                 recording -> SecondItem.Recording
                 hotspot -> SecondItem.Hotspot
                 else -> null
