@@ -456,4 +456,11 @@
     <string name="car_mode">Mode voiture</string>
     <string name="car_mode_note">Quand le téléphone se connecte au Bluetooth de ta voiture, le Home affiche de gros boutons pour la navigation, la musique, le téléphone et les messages. Demande l\'accès aux appareils à proximité (le widget Batteries le demande).</string>
     <string name="car_mode_close">Fermer le mode voiture</string>
+    <string name="study_work">Concentration</string>
+    <string name="study_break">Pause</string>
+    <string name="study_long_break">Longue pause</string>
+    <string name="study_reset">Réinitialiser</string>
+    <string name="study_skip">Passer</string>
+    <string name="standby_standing_as_a_tent">Posé en tente</string>
+    <string name="standby_check_tent">Posé en tente (signalé par Android)</string>
 </resources>

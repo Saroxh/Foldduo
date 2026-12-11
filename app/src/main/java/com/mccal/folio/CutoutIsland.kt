@@ -1025,7 +1025,7 @@ private fun CallAvatar(call: IslandActivity.Call, size: Dp) {
 
 /** iPhone call controls: Decline/Accept while ringing; Mute, End and Speaker during the call. */
 @Composable
-private fun CallButtons(call: IslandActivity.Call) {
+internal fun CallButtons(call: IslandActivity.Call) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val level = LocalIslandStyle.current.haptics

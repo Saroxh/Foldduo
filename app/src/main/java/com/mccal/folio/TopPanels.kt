@@ -421,7 +421,7 @@ private data class ConnectivityItem(val icon: ImageVector, val label: String, va
 
 /** Elapsed and total position for a playing track, ticking once a second while playing. */
 @Composable
-private fun rememberMediaPosition(media: IslandActivity.Media): Pair<Long, Long> {
+internal fun rememberMediaPosition(media: IslandActivity.Media): Pair<Long, Long> {
     val tick by rememberSecondTick()
     return remember(tick, media) {
         val controller = runCatching { media.controller }.getOrNull()

@@ -558,7 +558,13 @@ class MainActivity : ComponentActivity() {
                 )
                 val standBySignals = rememberStandBySignals(this@MainActivity, standByWays, deviceStatus.charging, halfOpenPose != null, batteryLevel = deviceStatus.battery)
                 StandByOverlay(standByWay(standByWays, standBySignals), standByWay(standByWays, standBySignals.copy(still = true)) != null,
-                    halfOpenPose, blocked = overlayOpen, status = deviceStatus, onShowing = { standByShowing.value = it }, config = standByConfig)
+                    halfOpenPose, blocked = overlayOpen, status = deviceStatus, onShowing = { standByShowing.value = it }, config = standByConfig,
+                    onStudyFocus = { working ->
+                        // Fold Duo: Study's Work Focus, only when no other Focus is on, and taken off only if Study put it on.
+                        val s = model.state.value
+                        if (working && s.activeFocus == null && s.focusModes.any { it.id == "work" }) { model.setFocus("work", byHand = false); studyFocusOn = true }
+                        else if (!working && studyFocusOn) { if (s.activeFocus == "work") model.setFocus(null, byHand = false); studyFocusOn = false }
+                    })
                 // Simple Mode: nothing appears by itself over Simple Home. Held, not marked seen, so each still shows after.
                 val simpleQuiet = state.simple != null
                 // Nothing draws over StandBy while it's up: the headphones card, the setup reminder and the island wait.
@@ -1004,6 +1010,9 @@ class MainActivity : ComponentActivity() {
                     })
         }
     }
+
+    /** Fold Duo: whether StandBy's Study screen turned the Work Focus on (and so may turn it off). */
+    private var studyFocusOn = false
 
     /** Fold Duo: the app waiting for its partner after Create Pair, and until when the next app tapped joins it. */
     private var pairPending: AppEntry? = null

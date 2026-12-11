@@ -3398,4 +3398,10 @@
     <string name="car_mode">Car Mode</string>
     <string name="car_mode_note">When the phone connects to your car\'s Bluetooth, Home shows big buttons for maps, music, phone and messages. Needs Nearby devices access (the Batteries widget asks for it).</string>
     <string name="car_mode_close">Close car mode</string>
+    <!-- Fold Duo: StandBy's Study screen. -->
+    <string name="study_work">Focus</string>
+    <string name="study_break">Break</string>
+    <string name="study_long_break">Long Break</string>
+    <string name="study_reset">Reset</string>
+    <string name="study_skip">Skip</string>
 </resources>

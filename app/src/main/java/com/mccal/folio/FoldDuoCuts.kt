@@ -154,3 +154,6 @@ internal const val NIGHT_HOME_DIM = .5f
 
 /** Fold Duo: car mode: when the phone connects to a car's Bluetooth, Home shows a simple page of big buttons. */
 internal const val FOLDDUO_CAR_MODE = true
+
+/** Fold Duo: StandBy's screens, swiped sideways like iPhone's: widgets, a live activity, the clock, study and music. */
+internal const val FOLDDUO_STANDBY_PAGES = true

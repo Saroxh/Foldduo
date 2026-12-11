@@ -237,7 +237,9 @@ internal fun rememberStandBySignals(activity: Activity, ways: StandByWays, plugg
 @OptIn(androidx.window.core.ExperimentalWindowApi::class)
 @Composable
 internal fun StandByOverlay(way: StandByWay?, ready: Boolean, pose: FoldingFeature.Orientation?, blocked: Boolean, status: DeviceStatus,
-    onShowing: (Boolean) -> Unit = {}, config: StandByEffectiveConfig = StandByEffectiveConfig.LEGACY_0_6_9) {
+    onShowing: (Boolean) -> Unit = {}, config: StandByEffectiveConfig = StandByEffectiveConfig.LEGACY_0_6_9,
+    /** Fold Duo: the Study screen's Work Focus, on while working (StandByPager). */
+    onStudyFocus: (Boolean) -> Unit = {}) {
     var active by remember { mutableStateOf(false) }
     var dismissed by remember { mutableStateOf(false) }
     var shown by remember { mutableStateOf<StandByWay?>(null) }
@@ -380,7 +382,11 @@ internal fun StandByOverlay(way: StandByWay?, ready: Boolean, pose: FoldingFeatu
             Modifier
         }
         Box(Modifier.fillMaxSize().background(Color.Black).then(dismissModifier)) {
-            StandByFace(
+            // Fold Duo: StandBy's screens (widgets, live activity, clock, study, music), swiped sideways like iPhone's.
+            if (FOLDDUO_STANDBY_PAGES) StandByPager(ambientNight, config.nightColor, onStudyFocus, Modifier.fillMaxSize().safeDrawingPadding().offset(dx, dy)) {
+                StandByFace(status = status, posture = posture, modifier = Modifier.fillMaxSize(), config = config, locked = false,
+                    onDismiss = { active = false; dismissed = true })
+            } else StandByFace(
                 status = status,
                 posture = posture,
                 modifier = Modifier.fillMaxSize().safeDrawingPadding().offset(dx, dy),
