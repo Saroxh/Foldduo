@@ -42,13 +42,15 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 - **Bluetooth batteries on the Side Bar:** under the phone's status, a small ring with the charge of each connected device that reports one (earbuds, a watch), up to two.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
   runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
-  (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it.
+  (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it. It also
+  shows the charge for a moment when you plug in, a red timer while the screen is recorded, and the hotspot while it's on.
 - **The page left of Home is the news:** the Today View with search, the date and one tall news card, no suggestions,
   widgets, Google Discover or compass button (no Google app needed; the card's header opens Google News).
 - **Metric** weather (°C), whatever the phone's region.
 - **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
   smooth: background work waits until the animation is over.
-- **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone.
+- **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone. **Icon Appearance** like iOS 18:
+  Default, Dark, Automatic (dark in dark mode) or Tinted in one color (Settings › Icons).
 - **iOS haptics** throughout the app (`IosHaptics.kt`).
 - **No camera Dynamic Island**, and **Android's Control Center** (Quick Settings). Fold Duo's Notification Center stays.
 - **Lighter:** no Google Discover, Simple Mode, Screenshot Mode, Lock Cover, Market or camera island; English and French only.
@@ -71,6 +73,8 @@ APKs are the optimized "fast" build (R8, not debuggable), all signed with the sa
 last and keeps your layout.
 
 ## Releases
+
+Settings › General › Software Update checks these releases and installs the right APK (Fold or Slab) over the one you have.
 
 Adding `release-notes/<version>.md` on `main` builds both APKs (Fold Duo and Fold Duo Slab) and publishes the GitHub release `foldduo-v<version>`
 with that file as its notes (`.github/workflows/foldduo-release.yml`).
