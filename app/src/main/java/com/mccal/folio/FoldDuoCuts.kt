@@ -80,3 +80,9 @@ internal const val FOLDDUO_TODAY_NEWS_ONLY = true
 
 /** Fold Duo: room above the Today View's news card (padding, search, date), in dp, so the card fills the rest of the screen. */
 internal const val TODAY_NEWS_TOP_DP = 170
+
+/** Fold Duo: the Side Bar's status shows the charge of each connected Bluetooth device under the phone's own. */
+internal const val FOLDDUO_RAIL_BT_BATTERY = true
+
+/** Fold Duo: at most this many Bluetooth devices on the Side Bar, so the dock keeps its room. */
+internal const val RAIL_BT_MAX = 2

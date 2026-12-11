@@ -636,6 +636,18 @@ fun StatusRail(
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
                     }
                 }
+                // Fold Duo: each connected Bluetooth device that reports its charge (earbuds, a watch…), as a small ring with its
+                // icon and the percentage under it; nothing when none is connected (FOLDDUO_RAIL_BT_BATTERY).
+                if (FOLDDUO_RAIL_BT_BATTERY) {
+                    val devices = rememberBatteries().filter { it.kind != BluetoothBatteries.Kind.PHONE }.take(RAIL_BT_MAX)
+                    devices.forEach { device ->
+                        Column(Modifier.padding(top = FolioSpace.HAIR.dp).testTag("status-bt-battery"), horizontalAlignment = Alignment.CenterHorizontally) {
+                            BatteryRing(device.level, device.kind.icon, if (compact) 22.dp else 26.dp, ink)
+                            Text("${device.level}%", color = if (style.colorfulBattery && device.level <= 20) low else ink, fontSize = detailSize,
+                                fontWeight = FontWeight.Medium, style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
             }
             if (island != null) { Spacer(Modifier.height(8.dp)); island() }
         }
