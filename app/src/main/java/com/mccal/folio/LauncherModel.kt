@@ -674,7 +674,10 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     }
 
     init {
-        IconAppearance.update(mutable.value.iconStyle, mutable.value.iconTint.toInt(), mutable.value.iconDarkAuto)
+        // Fold Duo: the icon look Home last drew with (the wallpaper's tint included, which only Home can work out), once per
+        // process: a model made later (Settings, a widget) must not put the stored color back over it.
+        if (!IconAppearance.initialized) IconAppearance.update(mutable.value.iconStyle,
+            prefs.getInt(ICON_TINT_SHOWN, mutable.value.iconTint.toInt()), mutable.value.iconDarkAuto)
         launcherApps.registerCallback(callback); refresh()
         if (!readOnly) FolioSettingsBridge.liveModel = java.lang.ref.WeakReference(this)
     }
@@ -1299,6 +1302,7 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     fun setShuffleEvery(value: String) = updateSettings(soon = false) { it.copy(shuffleEvery = value) }
     /** Fold Duo: Home tells the model the icon look to draw (IconAppearance); a change draws every icon again. */
     fun applyIconAppearance(style: IconStyle, tint: Int, darkAuto: Boolean) {
+        prefs.edit().putInt(ICON_TINT_SHOWN, tint).apply()
         if (IconAppearance.update(style, tint, darkAuto)) reloadIcons()
     }
     /** The look before the last theme was applied, so Undo can put it back. */
@@ -2534,3 +2538,6 @@ internal fun iosIconPath(size: Float): Path = Path().apply {
     }
     close()
 }
+
+/** Fold Duo: the tint Home last drew Tinted icons with, so the next start draws them the same before Home works it out again. */
+private const val ICON_TINT_SHOWN = "foldduoIconTintShown"

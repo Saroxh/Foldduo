@@ -202,7 +202,9 @@ internal fun cameraSideEdge(left: Int, top: Int, right: Int, bottom: Int, window
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rect, side: Int, windowWidth: Int, windowHeight: Int,
-    onOpen: (IslandActivity) -> Unit, onMessage: (IslandEvent.Message) -> Unit) {
+    onOpen: (IslandActivity) -> Unit, onMessage: (IslandEvent.Message) -> Unit,
+    /** Fold Duo: where the island's black shape is (top, bottom, width in px), for the second circle under it; also whether it is open. */
+    onShape: ((top: Int, bottom: Int, width: Int, open: Boolean) -> Unit)? = null) {
     val islandStrings = androidx.compose.ui.platform.LocalContext.current.strings()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val live = (content as? IslandContent.Live)?.activity
@@ -340,6 +342,7 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
             val top = cy - gapHalf.roundToPx() - above.height - padTop.roundToPx()
             val bottom = cy + gapHalf.roundToPx() + below.height + padBottom.roundToPx()
             val bg = bgMeasurable.measure(androidx.compose.ui.unit.Constraints.fixed(w, (bottom - top).coerceAtLeast(w)))
+            onShape?.invoke(top, top + (bottom - top).coerceAtLeast(w), w, expanded)
             // Hug the camera's edge with a margin, never past the screen edge.
             val left = if (side > 0) windowWidth - edge.roundToPx() - w else edge.roundToPx()
             layout(constraints.maxWidth, constraints.maxHeight) {
