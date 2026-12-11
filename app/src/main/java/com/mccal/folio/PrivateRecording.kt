@@ -98,6 +98,8 @@ internal object PrivateRecording {
 
     val on: StateFlow<Boolean> get() = state.on
     val enabled: StateFlow<Boolean> get() = state.enabled
+    /** Fold Duo: whether the screen is being recorded at all (Android 15+), for the side-key island's recording pill. */
+    val recording: StateFlow<Boolean> get() = state.recording
     val started: SharedFlow<Unit> get() = state.started
 
     /** Android 15 added the recording callback; below it the feature has nothing to listen to. */

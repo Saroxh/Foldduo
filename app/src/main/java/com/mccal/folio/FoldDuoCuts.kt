@@ -92,3 +92,6 @@ internal const val FOLDDUO_RAIL_BT_BATTERY = true
 
 /** Fold Duo: at most this many Bluetooth devices on the Side Bar, so the dock keeps its room. */
 internal const val RAIL_BT_MAX = 2
+
+/** Fold Duo: Settings › General › Software Update checks Fold Duo's GitHub releases and installs this build's APK (Fold or Slab). */
+internal const val FOLDDUO_UPDATES = true

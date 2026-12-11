@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -69,24 +70,38 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
         delay(BLUETOOTH_PILL_MS)
         connected = null
     }
-    val density = LocalDensity.current
-    AnimatedVisibility(connected != null,
-        enter = if (reduceMotion) fadeIn() else fadeIn() + scaleIn(initialScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT)),
-        exit = if (reduceMotion) fadeOut() else fadeOut() + scaleOut(targetScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT))) {
-        val (name, level) = connected ?: (null to null)
-        Box(Modifier.fillMaxSize()) {
-            Column(Modifier.align(Alignment.TopEnd).offset(y = with(density) { centerY.toDp() } - 66.dp).padding(end = 6.dp)
-                .width(46.dp).height(132.dp).clip(RoundedCornerShape(23.dp)).background(Color.Black).padding(vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-                Icon(BluetoothBatteries.Kind.HEADPHONES.icon, name, tint = Color.White, modifier = Modifier.size(22.dp))
-                if (level != null) {
-                    BatteryRing(level, BluetoothBatteries.Kind.OTHER.icon, 30.dp, Color.White)
-                    Text("$level%", color = batteryColor(level), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                } else Icon(BluetoothBatteries.Kind.OTHER.icon, null, tint = Color.White.copy(alpha = .7f), modifier = Modifier.size(20.dp))
-            }
-        }
+    // Fold Duo: plugging in shows the charge for a moment, as on iPhone.
+    var charging by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(eventPair) {
+        val (event, at) = eventPair ?: return@LaunchedEffect
+        val plugged = event as? IslandEvent.Charging ?: return@LaunchedEffect
+        if (System.currentTimeMillis() - at > 3_000) return@LaunchedEffect
+        charging = plugged.level ?: BluetoothBatteries.phone(context)?.level
+        delay(BLUETOOTH_PILL_MS)
+        charging = null
     }
-    AnimatedVisibility(activity != null && connected == null,
+    // Fold Duo: the screen being recorded (Android 15+), with how long it has been going.
+    val recording by PrivateRecording.recording.collectAsStateWithLifecycle()
+    var recordingSince by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(recording) { if (recording) recordingSince = System.currentTimeMillis() }
+    // Fold Duo: the Wi-Fi hotspot on, from Android's sticky hotspot broadcast.
+    val hotspot = rememberHotspotOn()
+    val density = LocalDensity.current
+    val transient = connected != null || charging != null
+    SidePill(connected != null, centerY, 132, reduceMotion) {
+        val (name, level) = connected ?: (null to null)
+        Icon(BluetoothBatteries.Kind.HEADPHONES.icon, name, tint = Color.White, modifier = Modifier.size(22.dp))
+        if (level != null) {
+            BatteryRing(level, BluetoothBatteries.Kind.OTHER.icon, 30.dp, Color.White)
+            Text("$level%", color = batteryColor(level), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        } else Icon(BluetoothBatteries.Kind.OTHER.icon, null, tint = Color.White.copy(alpha = .7f), modifier = Modifier.size(20.dp))
+    }
+    SidePill(charging != null && connected == null, centerY, 104, reduceMotion) {
+        val level = charging ?: 0
+        Icon(androidx.compose.material.icons.Icons.Rounded.Bolt, null, tint = Color(0xFF34C759), modifier = Modifier.size(24.dp))
+        Text("$level%", color = Color(0xFF34C759), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+    AnimatedVisibility(activity != null && !transient,
         enter = if (reduceMotion) fadeIn() else fadeIn() + scaleIn(initialScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT)),
         exit = if (reduceMotion) fadeOut() else fadeOut() + scaleOut(targetScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT))) {
         shown?.let { live ->
@@ -94,7 +109,58 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
                 onOpen = onOpen, onMessage = {})
         }
     }
+    SidePill(recording && activity == null && !transient, centerY, 96, reduceMotion) {
+        Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFFF3B30)))
+        Chronometer(recordingSince, false, Color(0xFFFF3B30), 10.sp)
+    }
+    SidePill(hotspot && !recording && activity == null && !transient, centerY, 76, reduceMotion, onClick = {
+        runCatching { context.startActivity(android.content.Intent("android.settings.TETHER_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }) {
+        Icon(androidx.compose.material.icons.Icons.Rounded.WifiTethering, null, tint = Color(0xFF34C759), modifier = Modifier.size(22.dp))
+    }
 }
+
+/** Fold Duo: a small upright black pill at the side key, growing out of the edge like the island, holding [content] in a column. */
+@Composable
+private fun SidePill(visible: Boolean, centerY: Int, heightDp: Int, reduceMotion: Boolean, onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit) {
+    val density = LocalDensity.current
+    AnimatedVisibility(visible,
+        enter = if (reduceMotion) fadeIn() else fadeIn() + scaleIn(initialScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT)),
+        exit = if (reduceMotion) fadeOut() else fadeOut() + scaleOut(targetScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT))) {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.align(Alignment.TopEnd).offset(y = with(density) { centerY.toDp() } - (heightDp / 2).dp).padding(end = 6.dp)
+                .width(46.dp).height(heightDp.dp).clip(RoundedCornerShape(23.dp)).background(Color.Black)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly, content = content)
+        }
+    }
+}
+
+/** Fold Duo: whether the Wi-Fi hotspot is on. Android's hotspot broadcast is sticky, so registering answers at once. */
+@Composable
+private fun rememberHotspotOn(): Boolean {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(false) }
+    DisposableEffect(context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, intent: android.content.Intent) {
+                on = intent.getIntExtra("wifi_state", 0) == HOTSPOT_ENABLED
+            }
+        }
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(context, receiver, android.content.IntentFilter(HOTSPOT_STATE_CHANGED),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    return on
+}
+
+/** Android's (hidden) hotspot broadcast and its "enabled" state (WifiManager.WIFI_AP_STATE_ENABLED). */
+private const val HOTSPOT_STATE_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
+private const val HOTSPOT_ENABLED = 13
 
 /** How long the island shows a device that connected, once its battery is known. */
 private const val BLUETOOTH_PILL_MS = 3_500L

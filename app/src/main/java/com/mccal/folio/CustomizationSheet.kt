@@ -655,6 +655,21 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             SettingsReveal((state.badgeStyle != BadgeStyle.OFF) && (badgesWhenOpenedOpen)) { SettingsSwitch(stringResource(R.string.clear_badges_when_opened), state.badgesWhenOpened,
                                 model::setBadgesWhenOpened, "badges-when-opened-switch") }
                             SettingsReveal((state.badgeStyle != BadgeStyle.OFF) && (badgesWhenOpenedOpen), note = true) { CardNote(stringResource(R.string.a_badge_goes_away_when_you_open_the_app)) }
+                        // Fold Duo: iOS 18's icon appearance.
+                        IosMenuRow(stringResource(R.string.icon_appearance), listOf("DEFAULT" to stringResource(R.string.icon_appearance_default),
+                            "DARK" to stringResource(R.string.icon_appearance_dark), "AUTO" to stringResource(R.string.icon_appearance_auto),
+                            "TINTED" to stringResource(R.string.icon_appearance_tinted)), state.iconAppearance, { model.setIconAppearance(it) }, tag = "icon-appearance")
+                        SettingsReveal(state.iconAppearance == "TINTED") {
+                            Row(Modifier.fillMaxWidth().padding(vertical = FolioSpace.SMALL.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                IconAppearance.tints.forEach { tint ->
+                                    Box(Modifier.size(32.dp).clip(CircleShape).background(Color(tint))
+                                        .border(if (tint == state.iconTint) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                        .clickable(onClickLabel = stringResource(R.string.icon_appearance_tinted)) { model.setIconAppearance("TINTED", tint) }
+                                        .testTag("icon-tint-${Integer.toHexString(tint)}"))
+                                }
+                            }
+                        }
+                        CardNote(stringResource(R.string.icon_appearance_note))
                         CardAction(stringResource(R.string.refresh_icons), onClick = model::reloadIcons)
                         CardNote(stringResource(R.string.refresh_icons_note))
                     }
@@ -3772,7 +3787,8 @@ internal fun tweaksLeftToGet(offered: Int, added: Int): Int? = (offered - added)
         }
     }
     // Where this phone stands on betas, with the way to the Supporter page, where every fix for it lives.
-    if (supported && Supporter.available(context)) {
+    // Fold Duo: updates come from Fold Duo's own releases; no supporters, betas or rollbacks.
+    if (supported && Supporter.available(context) && !FOLDDUO_UPDATES) {
         val access = remember(status, betaNote) { betaAccessNow(context) }
         SheetGroup {
             TweakRow(Icons.Rounded.Redeem, FolioColors.Value.Purple, stringResource(R.string.supporter), "update-open-supporter", stringResource(access.short)) { onSupporter() }
@@ -3806,15 +3822,15 @@ internal fun tweaksLeftToGet(offered: Int, added: Int): Int? = (offered - added)
             SoftwareUpdate.Mode.NOTIFY -> stringResource(R.string.folio_checks_once_a_day_and_sends_a_noti)
             SoftwareUpdate.Mode.MANUAL -> stringResource(R.string.folio_only_checks_when_you_open_this_pag)
         })
-        IosMenuRow(stringResource(R.string.beta_updates), listOf(false to stringResource(R.string.off), true to stringResource(R.string.folio_beta)), beta, { beta = it; SoftwareUpdate.setBeta(context, it) }, tag = "update-beta")
-        CardNote(if (beta) stringResource(R.string.you_ll_get_folio_betas_as_well_as_public)
+        if (!FOLDDUO_UPDATES) IosMenuRow(stringResource(R.string.beta_updates), listOf(false to stringResource(R.string.off), true to stringResource(R.string.folio_beta)), beta, { beta = it; SoftwareUpdate.setBeta(context, it) }, tag = "update-beta")
+        if (!FOLDDUO_UPDATES) CardNote(if (beta) stringResource(R.string.you_ll_get_folio_betas_as_well_as_public)
             else stringResource(R.string.turn_on_to_try_new_features_before_they))
         // A supporter's code turns this on by itself, so say where it came from rather than leaving them to wonder.
         if (beta && Supporter.has(context, BetaCodes.SCOPE_BETA)) CardNote(stringResource(R.string.a_supporter_code_turned_this_on_you_can))
         // Betas come through the supporter worker. Without a code Folio only sees public releases, and "up to date" would
         // read as if no beta existed (#239).
         // A code that ran out leaves the same silence as no code, so say it ran out and how to renew.
-        if (!SoftwareUpdate.betaSourceReady(context)) {
+        if (!FOLDDUO_UPDATES && !SoftwareUpdate.betaSourceReady(context)) {
             val standing = remember { Supporter.state(context) }
             if (standing is SupporterState.Expired) SupporterExpiredNote(standing, onBetaPage = true)
             else CardNote(stringResource(R.string.betas_are_for_supporters))
@@ -3822,7 +3838,7 @@ internal fun tweaksLeftToGet(offered: Int, added: Int): Int? = (offered - added)
             BetaTeaserCard()
         }
     }
-    OlderVersions(onBackup)
+    if (!FOLDDUO_UPDATES) OlderVersions(onBackup)
     CardNote(stringResource(R.string.every_update_is_checked_against_its_publ), Modifier.padding(horizontal = FolioSpace.LARGE.dp))
 }
 

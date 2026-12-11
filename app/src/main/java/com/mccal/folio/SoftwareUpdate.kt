@@ -25,7 +25,8 @@ import java.security.MessageDigest
  * updates are set to Manual, and when you check. Folio Dev builds update from new builds instead, so this is off for them.
  */
 internal object SoftwareUpdate {
-    private const val LATEST = "https://api.github.com/repos/McCal-Codes/folio/releases/latest"
+    // Fold Duo: its own releases on Saroxh/Foldduo (FOLDDUO_UPDATES).
+    private const val LATEST = "https://api.github.com/repos/Saroxh/Foldduo/releases/latest"
 
     /*
      * Where betas come from: McCal-Codes/folio-beta, a repository of releases and no code, kept private (McCal's
@@ -38,7 +39,7 @@ internal object SoftwareUpdate {
      */
 
     // GitHub's "latest" skips pre-releases, so the beta channel reads the recent list and takes the newest.
-    private const val RECENT = "https://api.github.com/repos/McCal-Codes/folio/releases?per_page=15"
+    private const val RECENT = "https://api.github.com/repos/Saroxh/Foldduo/releases?per_page=15"
     /**
      * Supporters' betas live in a private repository, which GitHub won't show to an app with no credentials. This
      * worker is asked instead: it checks the supporter code's signature — the same check Folio makes offline — and
@@ -144,7 +145,7 @@ internal object SoftwareUpdate {
         scope.launch { try { block() } finally { busy.set(false) } }
     }
 
-    fun supported(context: Context) = context.packageName == FOLIO_CLASSES
+    fun supported(context: Context) = FOLDDUO_UPDATES || context.packageName == FOLIO_CLASSES
 
     /**
      * The chosen mode. Earlier versions stored separate switches; a choice made there carries over. Where there was
@@ -189,7 +190,7 @@ internal object SoftwareUpdate {
      * Where to actually look for an update. Normally the switch above decides; a development build can point this at
      * one channel or the other without touching the switch, so the update path can be walked as a stranger sees it.
      */
-    internal fun betaChannel(context: Context): Boolean = when (Dev.channel(context)) {
+    internal fun betaChannel(context: Context): Boolean = if (FOLDDUO_UPDATES) false else when (Dev.channel(context)) {
         Dev.Channel.STABLE -> false
         Dev.Channel.BETA -> true
         Dev.Channel.DEFAULT -> beta(context)
@@ -262,7 +263,7 @@ internal object SoftwareUpdate {
         manager.createNotificationChannel(android.app.NotificationChannel(CHANNEL, context.getString(R.string.software_updates_channel), android.app.NotificationManager.IMPORTANCE_DEFAULT)
             .apply { description = context.getString(R.string.new_versions_of_folio) })
 
-    fun installedVersion(context: Context): String =
+    fun installedVersion(context: Context): String = if (FOLDDUO_UPDATES) FOLDDUO_VERSION else
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0"
 
     /** 1.10.0 is newer than 1.9.2: numeric comparison part by part. */
@@ -393,9 +394,14 @@ internal object SoftwareUpdate {
         val assets = json.optJSONArray("assets") ?: return null
         fun asset(predicate: (String) -> Boolean) = (0 until assets.length()).map { assets.getJSONObject(it) }
             .firstOrNull { predicate(it.getString("name")) }?.getString("browser_download_url")
-        val apk = asset { it.endsWith(".apk") } ?: return null
-        val size = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") }?.optLong("size") ?: 0L
-        return Release(json.getString("tag_name").removePrefix("v"), apk, asset { it == "SHA256SUMS.txt" }, json.optString("html_url"),
+        // Fold Duo: a release holds FoldDuo-<v>.apk and FoldDuoSlab-<v>.apk, each with its own .sha256; this build takes its own.
+        val wanted: (String) -> Boolean = if (!FOLDDUO_UPDATES) ({ it.endsWith(".apk") })
+            else ({ it.startsWith(if (FOLDDUO_SLAB) "FoldDuoSlab-" else "FoldDuo-") && it.endsWith(".apk") })
+        val apkName = (0 until assets.length()).map { assets.getJSONObject(it).getString("name") }.firstOrNull(wanted) ?: return null
+        val apk = asset { it == apkName } ?: return null
+        val size = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name") == apkName }?.optLong("size") ?: 0L
+        val sums = if (FOLDDUO_UPDATES) asset { it == "$apkName.sha256" } else asset { it == "SHA256SUMS.txt" }
+        return Release(json.getString("tag_name").removePrefix("foldduo-").removePrefix("v"), apk, sums, json.optString("html_url"),
             notes = json.optString("body").take(20_000), size = size, prerelease = json.optBoolean("prerelease"),
             rollback = isRollbackVersion(json.getString("tag_name")))
     }

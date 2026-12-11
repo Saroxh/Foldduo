@@ -3363,4 +3363,11 @@
     <string name="market_sources_unreachable">None of your sources could be reached.</string>
     <string name="batteries">Batteries</string>
     <string name="batteries_allow">Tap to show your Bluetooth devices (Nearby devices permission).</string>
+    <!-- Fold Duo: iOS 18's icon appearance. -->
+    <string name="icon_appearance">Icon Appearance</string>
+    <string name="icon_appearance_default">Default</string>
+    <string name="icon_appearance_dark">Dark</string>
+    <string name="icon_appearance_auto">Automatic</string>
+    <string name="icon_appearance_tinted">Tinted</string>
+    <string name="icon_appearance_note">Like iOS 18. Dark puts each icon on black; Automatic does it while the phone is in dark mode. Tinted draws every icon in one color, from the app\'s themed icon when it has one.</string>
 </resources>

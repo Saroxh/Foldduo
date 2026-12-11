@@ -423,4 +423,10 @@
     <string name="foldduo_iphone_notification_center">Centre de notifications façon iPhone</string>
     <string name="batteries">Batteries</string>
     <string name="batteries_allow">Touchez pour afficher vos appareils Bluetooth (autorisation Appareils à proximité).</string>
+    <string name="icon_appearance">Apparence des icônes</string>
+    <string name="icon_appearance_default">Par défaut</string>
+    <string name="icon_appearance_dark">Sombre</string>
+    <string name="icon_appearance_auto">Automatique</string>
+    <string name="icon_appearance_tinted">Teinté</string>
+    <string name="icon_appearance_note">Comme iOS 18. Sombre met chaque icône sur fond noir; Automatique le fait quand le téléphone est en mode sombre. Teinté dessine toutes les icônes d\'une seule couleur, à partir de l\'icône thématique de l\'app quand elle en a une.</string>
 </resources>

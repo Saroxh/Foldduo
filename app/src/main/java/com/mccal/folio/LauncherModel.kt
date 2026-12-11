@@ -235,6 +235,9 @@ data class LauncherState(
     val islandIdle: Boolean = true,
     /** Fold Duo: folded, the cover screen is laid out like an iPhone (status bar on top, dock along the bottom), not iPhone Duo's Side Bar. */
     val coverIphone: Boolean = true,
+    /** Fold Duo: iOS 18's icon appearance (IconAppearance.Mode's name) and the Tinted color. */
+    val iconAppearance: String = "DEFAULT",
+    val iconTint: Int = IconAppearance.tints.first(),
     /** iOS "Newly Downloaded Apps": false = App Library only (Android's way), true = also add to Home. */
     val addNewAppsToHome: Boolean = false,
     /** Beta: save Home before big changes so they can be restored (Settings › Backup › Layout History). */
@@ -663,6 +666,7 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     }
 
     init {
+        IconAppearance.apply(mutable.value.iconAppearance, mutable.value.iconTint)
         launcherApps.registerCallback(callback); refresh()
         if (!readOnly) FolioSettingsBridge.liveModel = java.lang.ref.WeakReference(this)
     }
@@ -680,7 +684,9 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
         invalidatedPackages.clear()
         removedPackages.clear()
         val resources = getApplication<Application>().resources
-        val configuration = resources.configuration.let { "${it.densityDpi}|${it.locales.toLanguageTags()}|${it.uiMode}|${assetsSequence(it.toString())}" }
+        IconAppearance.systemDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        // Fold Duo: the icon appearance is part of the key, so a change draws every icon again.
+        val configuration = resources.configuration.let { "${it.densityDpi}|${it.locales.toLanguageTags()}|${it.uiMode}|${assetsSequence(it.toString())}|${IconAppearance.key()}" }
         // At a start nothing is cached yet: Home's own apps come first (J1 in docs/standards/performance.md).
         val homeFirst = mutable.value.takeIf { it.apps.isEmpty() && !needsMigration && !statePayloadInvalid }?.homeAppIds().orEmpty()
         viewModelScope.launch {
@@ -1277,6 +1283,12 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     fun setRailActivities(value: Boolean) = updateSettings(soon = false) { it.copy(railActivities = value) }
     fun setIslandIdle(value: Boolean) = updateSettings(soon = false) { it.copy(islandIdle = value) }
     fun setCoverIphone(value: Boolean) = updateSettings(soon = false) { it.copy(coverIphone = value) }
+    /** Fold Duo: Default, Dark, Automatic or Tinted icons; every icon is drawn again. */
+    fun setIconAppearance(mode: String, tint: Int = state.value.iconTint) {
+        updateSettings(soon = false) { it.copy(iconAppearance = mode, iconTint = tint) }
+        IconAppearance.apply(mode, tint)
+        reloadIcons()
+    }
     /** The look before the last theme was applied, so Undo can put it back. */
     var themeUndo: FolioTheme? = null
         private set
@@ -2014,6 +2026,8 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
  * artwork. Drawing it differently needs [SavedIcons.FORMAT] bumped, or starts keep showing icons saved the old way.
  */
 private fun launcherIcon(drawable: Drawable): Bitmap {
+    // Fold Duo: Dark, Automatic or Tinted icons (IconAppearance); Default carries on below.
+    IconAppearance.render(drawable)?.let { return it }
     if (drawable !is AdaptiveIconDrawable) return drawable.toBitmap(144, 144)
     val bitmap = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
@@ -2070,7 +2084,7 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         // The old switch is kept, so a backup restored in an earlier Folio still opens the same way.
         .put("ncSplit", s.ncLayout == NcLayout.FULL_SCREEN).put("shadeOverApps", s.shadeOverApps).put("shadePull", s.shadePull).put("shadePullTab", s.shadePullTab).put("pullTarget", s.pullTarget.name)
         .put("widgetStacks", JSONObject().apply { s.widgetStacks.forEach { (slot, ids) -> put(slot.toString(), JSONArray(ids)) } })
-        .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("coverIphone", s.coverIphone).put("addNewAppsToHome", s.addNewAppsToHome)
+        .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("coverIphone", s.coverIphone).put("iconAppearanceFD", s.iconAppearance).put("iconTintFD", s.iconTint).put("addNewAppsToHome", s.addNewAppsToHome)
         .put("layoutHistory", s.layoutHistory).put("dockRecentDots", s.dockRecentDots)
         .put("installedTweaks", JSONArray(s.installedTweaks.toList()))
         .put("folderColumnsFD", s.folderColumns).put("folderBackground", s.folderBackground.name)
@@ -2319,6 +2333,8 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         railActivities = j.optBoolean("railActivitiesUnderStatus", false),
         islandIdle = j.optBoolean("islandIdle", true),
         coverIphone = j.optBoolean("coverIphone", true),
+        iconAppearance = j.optString("iconAppearanceFD", "DEFAULT"),
+        iconTint = j.optInt("iconTintFD", IconAppearance.tints.first()),
         addNewAppsToHome = j.optBoolean("addNewAppsToHome", false),
         layoutHistory = j.optBoolean("layoutHistory", false), dockRecentDots = j.optBoolean("dockRecentDots", false),
         // Fold Duo: read from a key of its own, so a layout saved with Folio's Automatic starts at iOS's three columns.
