@@ -289,8 +289,9 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             TweakRow(Icons.Rounded.Circle, FolioColors.Value.SecondaryBackground, stringResource(R.string.dynamic_island), "customization-island", selected = pick(CustomizationPage.ISLAND), chevron = !sidebar) { onPage(CustomizationPage.ISLAND) }
                             MenuDivider()
                         }
-                        TweakRow(Icons.Rounded.Notifications, FolioColors.Value.RedLight, stringResource(R.string.notification_center), "customization-notifications", selected = pick(CustomizationPage.NOTIFICATIONS), chevron = !sidebar) { onPage(CustomizationPage.NOTIFICATIONS) }
-                        MenuDivider()
+                        // Fold Duo: no Notification Center of its own (FoldDuoCuts.FOLIO_NOTIFICATIONS), so no page for it.
+                        if (FoldDuoCuts.FOLIO_NOTIFICATIONS) TweakRow(Icons.Rounded.Notifications, FolioColors.Value.RedLight, stringResource(R.string.notification_center), "customization-notifications", selected = pick(CustomizationPage.NOTIFICATIONS), chevron = !sidebar) { onPage(CustomizationPage.NOTIFICATIONS) }
+                        if (FoldDuoCuts.FOLIO_NOTIFICATIONS) MenuDivider()
                         TweakRow(Icons.Rounded.DarkMode, FolioColors.Value.Indigo, stringResource(R.string.focus), "customization-focus",
                             state.focusModes.firstOrNull { it.id == state.activeFocus }?.name, selected = pick(CustomizationPage.FOCUS), chevron = !sidebar) { onPage(CustomizationPage.FOCUS) }
                         MenuDivider()

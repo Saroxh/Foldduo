@@ -8,8 +8,11 @@ internal object FoldDuoCuts {
     /** No Dynamic Island anywhere: not at the camera, not under the Side Bar status, not over other apps. */
     const val ISLAND = false
 
-    /** Control Center is always Android's own Quick Settings; Fold Duo's Notification Center stays. */
+    /** Control Center is always Android's own Quick Settings. */
     const val FOLIO_CONTROL_CENTER = false
+
+    /** No Notification Center of Fold Duo's either: a swipe down opens Android's own notifications. */
+    const val FOLIO_NOTIFICATIONS = false
 
     /** Settings pages that are only about the island. */
     private val islandPages = setOf(CustomizationPage.ISLAND, CustomizationPage.ISLAND_APPS, CustomizationPage.ISLAND_ADVANCED)
@@ -32,6 +35,8 @@ internal object FoldDuoCuts {
     /** Whether Settings search should leave out the row [title] on [page]: it sets up something Fold Duo removed. */
     fun removedSetting(title: Int, page: CustomizationPage): Boolean =
         (!ISLAND && (page in islandPages || title in removedRows)) || (!FOLIO_CONTROL_CENTER && title in removedRows) ||
+            // Fold Duo's Notification Center is gone, and its page of settings with it.
+            (!FOLIO_NOTIFICATIONS && (page == CustomizationPage.NOTIFICATIONS || title == R.string.notification_center)) ||
             // The Lock Cover is gone (Fold Duo), and so is its page.
             page == CustomizationPage.LOCK || title == R.string.lock_cover ||
             // No Market or Tweaks pages either; the Duo fold animation stays (FOLD_TWEAK).
@@ -42,7 +47,7 @@ internal object FoldDuoCuts {
             (!FOLDDUO_MARKET && (page in marketPages || title == R.string.market || title == R.string.tweaks || title == R.string.tweak_library))
 
     /** Whether a request for [panel] may draw Fold Duo's own panel, or must go to Android's. */
-    fun ownsPanel(panel: ShadePanel): Boolean = panel != ShadePanel.QUICK_SETTINGS || FOLIO_CONTROL_CENTER
+    fun ownsPanel(panel: ShadePanel): Boolean = if (panel == ShadePanel.QUICK_SETTINGS) FOLIO_CONTROL_CENTER else FOLIO_NOTIFICATIONS
 }
 
 /** Fold Duo: no Discover (compass) button beside the Search pill; the page to the left of Home is a swipe away, as on iOS. */

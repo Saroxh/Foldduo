@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -210,21 +211,57 @@ private sealed interface SecondItem {
 private data class IslandShape(val top: Int, val bottom: Int, val width: Int, val open: Boolean)
 
 /**
- * Fold Duo: the island's second circle, like iPhone's: as wide as the island, right under it, splitting off it with a
- * spring as it appears and drawn back into it as it goes.
+ * Fold Duo: the island's second circle, like iPhone's: as wide as the island and right under it. It comes out of the island
+ * like a drop of liquid: it starts inside the island's end, moves down to its place, and a neck of black joins the two,
+ * thinning and snapping as they part (and closing up again as it goes back in).
  */
 @Composable
 private fun SecondBubble(visible: Boolean, topPx: Int, width: androidx.compose.ui.unit.Dp, reduceMotion: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    val spring = androidx.compose.animation.core.spring<Float>(dampingRatio = .62f, stiffness = 420f)
-    AnimatedVisibility(visible,
-        enter = if (reduceMotion) fadeIn() else fadeIn() + scaleIn(spring, initialScale = .1f, transformOrigin = TransformOrigin(.5f, -.2f)),
-        exit = if (reduceMotion) fadeOut() else fadeOut() + scaleOut(targetScale = .1f, transformOrigin = TransformOrigin(.5f, -.2f))) {
-        Box(Modifier.fillMaxSize()) {
-            Box(Modifier.align(Alignment.TopEnd).offset(y = with(density) { topPx.toDp() }).padding(end = 6.dp)
-                .size(width).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black).clickable(onClick = onClick),
-                contentAlignment = Alignment.Center) { content() }
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(visible, reduceMotion) {
+        val target = if (visible) 1f else 0f
+        if (reduceMotion) progress.snapTo(target)
+        else progress.animateTo(target, if (visible) androidx.compose.animation.core.spring(dampingRatio = .58f, stiffness = 260f)
+            else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 420f))
+    }
+    val f = progress.value
+    if (f <= .001f && !visible) return
+    val wPx = with(density) { width.toPx() }
+    val r = wPx / 2f
+    val gap = with(density) { SECOND_GAP_DP.dp.toPx() }
+    val edge = with(density) { 6.dp.toPx() }
+    val islandBottom = topPx - gap
+    // The circle's center: from just inside the island's end to its own place below.
+    val startCy = islandBottom - r * .35f
+    val endCy = topPx + r
+    val cy = startCy + (endCy - startCy) * f
+    Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width - edge - r
+            val radius = r * (.5f + .5f * f.coerceAtMost(1f))
+            // The neck: full width where it leaves the island, narrowing in the middle, gone once the circle is clear.
+            val neck = ((1f - f) / .55f).coerceIn(0f, 1f)
+            if (neck > .02f && cy - radius > islandBottom - 1f) {
+                val top = islandBottom - 1f
+                val joinY = cy
+                val midY = (top + joinY) / 2f
+                val waist = r * (.18f + .62f * neck)
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(cx - r * .92f, top)
+                    cubicTo(cx - r * .92f, midY, cx - waist, midY, cx - radius * .96f, joinY)
+                    lineTo(cx + radius * .96f, joinY)
+                    cubicTo(cx + waist, midY, cx + r * .92f, midY, cx + r * .92f, top)
+                    close()
+                }
+                drawPath(path, Color.Black)
+            }
+            drawCircle(Color.Black, radius, androidx.compose.ui.geometry.Offset(cx, cy))
         }
+        Box(Modifier.align(Alignment.TopEnd).offset(y = with(density) { (cy - r).toDp() }).padding(end = 6.dp)
+            .size(width).graphicsLayer { alpha = ((f - .35f) / .65f).coerceIn(0f, 1f) }
+            .clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onClick),
+            contentAlignment = Alignment.Center) { content() }
     }
 }
 
