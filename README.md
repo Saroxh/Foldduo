@@ -38,6 +38,7 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
   right edge and a light tick at each category as you scroll.
 - **Require Fingerprint:** in an app's menu; the app asks for your fingerprint (or PIN) before it opens from Home.
 - **Unlock onto Home:** the icons zoom in and settle, like iPhone.
+- **Put away into the icon:** back from an app, a card in its color shrinks into the icon it was opened from.
 
 ### Split screen (unfolded)
 
@@ -61,15 +62,28 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 - **Accent From Wallpaper:** one color from the wallpaper for badges, Tinted icons and the Today View's day.
 - **Wallpapers:** Android's, Fold Duo's own background, **Weather** (the sky outside, lightly animated) or **Photo
   Shuffle** (photos you pick, changing on unlock, hourly or daily).
+- **Customize on Home:** a long press on Home, then the icon looks: style, tint, Small or Large icons, Automatic dark
+  icons and the wallpaper, without opening Settings.
 - **Night Home:** a Focus that dims the wallpaper or goes dark (Sleep, on its schedule) dims Home and turns the icons Dark.
 - **iOS motion and haptics** throughout.
 
 ### Widgets and pages
 
 - **The page left of Home is the news:** search, the date and one tall news card (no Google app needed).
+- **Shortcuts widget:** the flashlight, the Work Focus, a 25-minute Pomodoro, your app pairs, the Internet panel, alarms
+  and locking the screen, one tap each.
 - **Claude widget like iOS**, and widgets from other apps drawn as their app made them, scaled to fit.
 - **Side Bar status:** the weather under the time, and the charge of connected Bluetooth devices (earbuds, a watch).
 - **Metric** weather (°C), whatever the phone's region.
+
+### StandBy
+
+- **Standing as a tent** on the cover screen, on its side on a charger, or half open, as before.
+- **Screens, swiped sideways like iPhone's:** Widgets (two stacks side by side), the clock, **Study** (a Pomodoro timer
+  that turns on the Work Focus while you work) and **Music** while something plays (the cover large, the controls).
+- **Live activities full screen:** a timer, a trip, a call or a download gets a screen of its own when it starts.
+- **Burn-in care:** black background, a small shift every minute, red and dim at night, and untouched widgets or a
+  paused song go back to the clock after five minutes.
 
 ### Phone
 
