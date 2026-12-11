@@ -595,8 +595,8 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                                 "OFF" -> stringResource(R.string.no_today_view_while_unfolded_it_s_still)
                                 else -> stringResource(R.string.swipe_right_from_your_first_home_page_to)
                             }) }
-                            SettingsReveal(state.leftPage == "TODAY") { SettingsSwitch(stringResource(R.string.suggestions), state.todaySuggestions, model::setTodaySuggestions, "today-suggestions-switch") }
-                            SettingsReveal(state.leftPage == "TODAY", note = true) { CardNote(stringResource(R.string.today_suggestions_note)) }
+                            SettingsReveal(state.leftPage == "TODAY" && !FOLDDUO_TODAY_NEWS_ONLY) { SettingsSwitch(stringResource(R.string.suggestions), state.todaySuggestions, model::setTodaySuggestions, "today-suggestions-switch") }
+                            SettingsReveal(state.leftPage == "TODAY" && !FOLDDUO_TODAY_NEWS_ONLY, note = true) { CardNote(stringResource(R.string.today_suggestions_note)) }
                     }
                     if (page == CustomizationPage.SEARCH) SettingsCard(stringResource(R.string.app_library)) {
                         SettingsSwitch(stringResource(R.string.group_apps_into_categories), state.libraryCategories, model::setLibraryCategories, "library-categories-switch")

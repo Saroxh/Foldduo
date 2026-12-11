@@ -74,3 +74,9 @@ internal const val FOLDDUO_SCREENSHOT_MODE = false
 
 /** Fold Duo: the app drawer shows its apps grouped by category, each under its name. */
 internal const val FOLDDUO_DRAWER_CATEGORIES = true
+
+/** Fold Duo: the Today View is the news alone: no app suggestions, no widgets. */
+internal const val FOLDDUO_TODAY_NEWS_ONLY = true
+
+/** Fold Duo: room above the Today View's news card (padding, search, date), in dp, so the card fills the rest of the screen. */
+internal const val TODAY_NEWS_TOP_DP = 170

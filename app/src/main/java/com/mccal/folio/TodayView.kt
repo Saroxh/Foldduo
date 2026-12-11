@@ -53,7 +53,7 @@ internal fun TodayView(state: LauncherState, widgets: WidgetController, modifier
     // Off means no row and no usage query either.
     val cleared by SuggestionsHistory.generation.collectAsStateWithLifecycle()
     val suggestions by produceState(emptyList<AppEntry>(), apps, state.todaySuggestions, cleared) {
-        value = if (!state.todaySuggestions) emptyList() else withContext(Dispatchers.IO) {
+        value = if (!state.todaySuggestions || FOLDDUO_TODAY_NEWS_ONLY) emptyList() else withContext(Dispatchers.IO) {
             Suggestions.forNow(context, apps)
         }
     }
@@ -61,6 +61,7 @@ internal fun TodayView(state: LauncherState, widgets: WidgetController, modifier
     ProvideJiggle(edit) {
         BoxWithConstraints(modifier.testTag("today-view")) {
             val wide = maxWidth > TODAY_TWO_COLUMN_MIN_WIDTH_DP.dp
+            val pageHeight = maxHeight
             // iPad-like column: small widgets stay about 180dp wide even on the unfolded screen.
             val columnsWidth = minOf(maxWidth - 32.dp, 390.dp)
             val gap = 14.dp
@@ -87,6 +88,15 @@ internal fun TodayView(state: LauncherState, widgets: WidgetController, modifier
                             fontWeight = FontWeight.Bold, lineHeight = if (wide) 40.sp else 34.sp)
                     }
                     if (suggestions.isNotEmpty() && !edit.active) TodaySuggestions(suggestions, 4, onLaunch)
+
+                    // Fold Duo: the page is the news alone, one tall card filling the screen under the date (FOLDDUO_TODAY_NEWS_ONLY).
+                    if (FOLDDUO_TODAY_NEWS_ONLY) {
+                        val newsHeight = (pageHeight - TODAY_NEWS_TOP_DP.dp - bottomPadding).coerceAtLeast(cell * 2 + gap)
+                        Box(Modifier.width(columnsWidth).height(newsHeight).clip(RoundedCornerShape(FolioRadius.PANEL.dp))) {
+                            BuiltinWidgetCard(DISCOVER_WIDGET, -1, opensApp = true) {}
+                        }
+                        return@Column
+                    }
 
                     // Widget grid, packed two columns at a time.
                     todayRows(state.todayWidgets).forEach { row ->
