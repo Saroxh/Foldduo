@@ -1,5 +1,6 @@
 package com.mccal.folio
 
+import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.MusicNote
@@ -393,7 +394,7 @@ internal fun VisualWidgetPicker(
         Triple(MUSIC_WIDGET, musicWidgetLabel, Icons.Rounded.MusicNote), Triple(PHOTO_WIDGET, photosLabel, Icons.Rounded.PhotoLibrary), Triple(SEARCH_WIDGET, searchLabel, Icons.Rounded.Search), Triple(DISCOVER_WIDGET, discoverLabel, Icons.Rounded.Explore), Triple(WEATHER_WIDGET, weatherLabel, Icons.Rounded.WbSunny),
         Triple(CLAUDE_WIDGET, "Claude", Icons.Rounded.AutoAwesome),
         Triple(BATTERIES_WIDGET, batteriesLabel, androidx.compose.material.icons.Icons.Rounded.BatteryFull),
-        Triple(SHORTCUTS_WIDGET, shortcutsLabel, androidx.compose.material.icons.Icons.Rounded.Bolt),
+        Triple(SHORTCUTS_WIDGET, shortcutsLabel, androidx.compose.material.icons.Icons.Rounded.FlashOn),
         Triple(INFO_WIDGET, widgetPanelLabel, Icons.Rounded.Widgets))
         .filter { it.first != MUSIC_WIDGET || musicWidgetOpen }
         .filter { it.first != PHOTO_WIDGET || photoWidgetOpen }
