@@ -422,7 +422,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         // Fold Duo: four choices, so a menu rather than a segmented control.
                         IosMenuRow(stringResource(R.string.wallpaper), listOfNotNull("SYSTEM" to stringResource(R.string.android_wallpaper), "FOLIO" to stringResource(R.string.folio_background),
                             ("WEATHER" to stringResource(R.string.weather_wallpaper)).takeIf { FOLDDUO_WEATHER_WALLPAPER },
-                            ("PHOTOS" to stringResource(R.string.photo_shuffle)).takeIf { FOLDDUO_PHOTO_SHUFFLE }),
+                            ("PHOTOS" to stringResource(R.string.photo_shuffle_wallpaper)).takeIf { FOLDDUO_PHOTO_SHUFFLE }),
                             backgroundChoice, { choice ->
                                 val system = choice == "SYSTEM"
                                 model.setWeatherWallpaper(choice == "WEATHER")

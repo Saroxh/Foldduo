@@ -3378,7 +3378,7 @@
     <string name="unlock_app">Don\'t Require Fingerprint</string>
     <string name="open_locked_app">Open %1$s</string>
     <string name="locked_app_subtitle">This app is locked</string>
-    <string name="photo_shuffle">Photo Shuffle</string>
+    <string name="photo_shuffle_wallpaper">Photo Shuffle</string>
     <string name="photo_shuffle_choose">Choose Photos</string>
     <plurals name="photo_shuffle_change">
         <item quantity="one">Change Photos (%1$d)</item>

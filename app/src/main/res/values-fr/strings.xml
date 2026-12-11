@@ -436,7 +436,7 @@
     <string name="unlock_app">Ne plus exiger l\'empreinte</string>
     <string name="open_locked_app">Ouvrir %1$s</string>
     <string name="locked_app_subtitle">Cette app est verrouillée</string>
-    <string name="photo_shuffle">Photos aléatoires</string>
+    <string name="photo_shuffle_wallpaper">Photos aléatoires</string>
     <string name="photo_shuffle_choose">Choisir les photos</string>
     <plurals name="photo_shuffle_change">
         <item quantity="one">Changer les photos (%1$d)</item>
