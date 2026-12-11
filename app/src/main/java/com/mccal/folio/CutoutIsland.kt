@@ -800,7 +800,7 @@ internal fun TrailingGlyph(content: IslandContent, size: Dp) {
             is IslandActivity.Media -> Bars(a.playing, if (LocalTintOptions.current.mediaIsland) rememberAccent(a.art)?.let { mixColor(it, Color.White, .25f) } ?: IslandGreen else IslandGreen)
             is IslandActivity.Progress -> Ring(a.fraction, size)
             is IslandActivity.Call -> Bars(playing = !a.incoming)
-            is IslandActivity.Timer -> Chronometer(a.base, a.countDown, IslandOrange)
+            is IslandActivity.Timer -> if (a.paused) Text(timerClock(a.text) ?: "II", color = IslandOrange, maxLines = 1) else Chronometer(a.base, a.countDown, IslandOrange)
             is IslandActivity.Navigation -> Text(a.subtitle ?: a.title, color = IslandInk, fontSize = cappedSp(FolioType.GROUP_LABEL), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -986,7 +986,9 @@ internal fun ExpandedCardContent(activity: IslandActivity, onOpen: () -> Unit) {
             }
             when (activity) {
                 is IslandActivity.Call -> if (!activity.incoming) Chronometer(remember(activity.key) { activity.since ?: System.currentTimeMillis() }, false, IslandGreen, 20.sp)
-                is IslandActivity.Timer -> Chronometer(activity.base, activity.countDown, IslandOrange, 20.sp)
+                // Fold Duo: the time large, like iPhone's timer activity; a paused one shows its time still.
+                is IslandActivity.Timer -> if (activity.paused) Text(activity.text.orEmpty(), color = IslandOrange, fontSize = 28.sp, fontWeight = FontWeight.Light, maxLines = 1)
+                    else Chronometer(activity.base, activity.countDown, IslandOrange, 28.sp)
                 else -> Unit
             }
         }
@@ -1006,6 +1008,8 @@ internal fun ExpandedCardContent(activity: IslandActivity, onOpen: () -> Unit) {
             is IslandActivity.Call -> CallButtons(activity)
             // Fold Duo: a trip's progress, like iPhone's Maps activity: a blue line from where you were to where you're going.
             is IslandActivity.Navigation -> activity.progress?.let { TripProgress(it) }
+            // Fold Duo: the timer's own buttons (pause, resume, cancel, lap…), round like iPhone's.
+            is IslandActivity.Timer -> if (activity.actions.isNotEmpty()) TimerButtons(activity.actions)
             else -> Unit
         }
     }
@@ -1131,5 +1135,45 @@ internal fun TripProgress(fraction: Float) {
         Box(Modifier.align(Alignment.CenterEnd).padding(end = 2.dp).size(10.dp).clip(CircleShape).background(IslandInk.copy(alpha = .55f)))
         Box(Modifier.align(Alignment.CenterStart).offset(x = travel * fraction).size(dot).clip(CircleShape).background(Color.White).padding(2.dp)
             .clip(CircleShape).background(blue))
+    }
+}
+
+/**
+ * Fold Duo: a timer's or stopwatch's buttons, from its notification, as iPhone shows them: round, a pause or resume in the
+ * timer's orange, a cancel or reset in grey. Each does what the Clock app's own button does.
+ */
+@Composable
+internal fun TimerButtons(actions: List<IslandAction>) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Row(Modifier.fillMaxWidth().padding(top = FolioSpace.TINY.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        actions.forEach { action ->
+            val kind = timerActionKind(action.label)
+            val orange = kind == TimerActionKind.PAUSE || kind == TimerActionKind.RESUME
+            Box(Modifier.size(48.dp).clip(CircleShape).background(if (orange) IslandOrange.copy(alpha = .28f) else IslandInk.copy(alpha = .2f))
+                .clickable(onClickLabel = action.label) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm); runCatching { action.intent.send() } }
+                .testTag("timer-action-${kind.name.lowercase()}"), contentAlignment = Alignment.Center) {
+                when (kind) {
+                    TimerActionKind.OTHER -> Text(action.label.take(4), color = IslandInk, fontSize = FolioType.CAPTION.sp, maxLines = 1)
+                    else -> Icon(kind.icon, action.label, tint = if (orange) IslandOrange else IslandInk, modifier = Modifier.size(24.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Fold Duo: what a timer button does, read from its label (English or French, Samsung's and Google's Clock). */
+internal enum class TimerActionKind(val icon: ImageVector) {
+    PAUSE(Icons.Rounded.Pause), RESUME(Icons.Rounded.PlayArrow), CANCEL(Icons.Rounded.Close), LAP(Icons.Rounded.Flag), ADD(Icons.Rounded.Add), OTHER(Icons.Rounded.Add)
+}
+
+internal fun timerActionKind(label: String): TimerActionKind {
+    val l = label.lowercase()
+    return when {
+        "pause" in l -> TimerActionKind.PAUSE
+        listOf("resume", "start", "reprendre", "démarrer", "continuer", "continue").any { it in l } -> TimerActionKind.RESUME
+        listOf("stop", "cancel", "delete", "reset", "dismiss", "annuler", "arrêter", "supprimer", "réinit", "ignorer").any { it in l } -> TimerActionKind.CANCEL
+        listOf("lap", "tour").any { it in l } -> TimerActionKind.LAP
+        l.startsWith("+") || "add" in l || "ajouter" in l -> TimerActionKind.ADD
+        else -> TimerActionKind.OTHER
     }
 }

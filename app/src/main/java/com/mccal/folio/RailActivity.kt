@@ -226,8 +226,10 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
         val alongEdge = room >= 330.dp
         // Fold Duo: a trip (maps, transit) opens its card beside the rail: its instruction needs the width.
         val trip = live as? IslandActivity.Navigation
-        val grown = expanded && alongEdge && trip == null
-        val card = expanded && (!alongEdge || trip != null)
+        // Fold Duo: a timer opens its card too, with its buttons (TimerButtons).
+        val timerCard = live is IslandActivity.Timer
+        val grown = expanded && alongEdge && trip == null && !timerCard
+        val card = expanded && (!alongEdge || trip != null || timerCard)
         val width by androidx.compose.animation.core.animateDpAsState(if (grown) 76.dp else thickness,
             FolioMotion.spring(.74f to 420f), label = "vertical island width")
         val glyph = thickness - 14.dp
@@ -280,7 +282,9 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
                 when (live) {
                     is IslandActivity.Media -> Bars(live.playing, accent)
                     is IslandActivity.Call -> if (!live.incoming) Chronometer(remember(live.key) { live.since ?: System.currentTimeMillis() }, false, IslandGreen, 10.sp)
-                    is IslandActivity.Timer -> Chronometer(live.base, live.countDown, IslandOrange, 10.sp)
+                    // Fold Duo: a paused timer shows its time still, not a count that keeps moving.
+                    is IslandActivity.Timer -> if (live.paused) Text(timerClock(live.text) ?: "II", color = IslandOrange, fontSize = 10.sp, maxLines = 1)
+                        else Chronometer(live.base, live.countDown, IslandOrange, 10.sp)
                     is IslandActivity.Progress -> Ring(live.fraction, 18.dp)
                     // Fold Duo: how far to the next turn, or how long until the stop.
                     is IslandActivity.Navigation -> (tripShort(live.title) ?: tripShort(live.subtitle) ?: tripShort(live.eta))?.let {
@@ -302,7 +306,7 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
             when {
                 // Fold Duo: once open, a tap on the island (not on its buttons) opens the activity's app.
                 expanded && live != null -> { expanded = false; onOpen(live) }
-                media != null || callControls || trip != null -> expanded = !expanded
+                media != null || callControls || trip != null || timerCard -> expanded = !expanded
                 live != null -> onOpen(live)
                 else -> ((content as? IslandContent.Event)?.event as? IslandEvent.Message)?.let(onMessage)
             }
@@ -323,7 +327,7 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
                 if (card && live != null) ExpandedCardContent(live) { expanded = false; onOpen(live) }
             }
             Box(Modifier.shadow(8.dp, RoundedCornerShape(width / 2)).clip(RoundedCornerShape(width / 2)).background(Color.Black)
-                .clickable(pressed, null, onClickLabel = if (expanded && live != null) stringResource(R.string.open_1_s, live.title) else if (media != null || callControls || trip != null) stringResource(R.string.expand) else describe(content, islandStrings)) { onTap() }
+                .clickable(pressed, null, onClickLabel = if (expanded && live != null) stringResource(R.string.open_1_s, live.title) else if (media != null || callControls || trip != null || timerCard) stringResource(R.string.expand) else describe(content, islandStrings)) { onTap() }
                 .semantics { contentDescription = describe(content, islandStrings) }.testTag("vertical-island"))
             leading()
             trailing()

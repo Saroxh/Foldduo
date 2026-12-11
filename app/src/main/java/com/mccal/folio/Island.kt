@@ -119,7 +119,11 @@ sealed interface IslandActivity {
 
     /** Countdown timer or stopwatch from a chronometer notification. [base] is wall-clock millis. */
     data class Timer(override val packageName: String, override val title: String, override val icon: Bitmap?,
-        val base: Long, val countDown: Boolean, val key: String) : IslandActivity
+        val base: Long, val countDown: Boolean, val key: String,
+        /** Fold Duo: the notification's own buttons (pause, resume, cancel, lap, +1 min), for the island's timer card. */
+        val actions: List<IslandAction> = emptyList(),
+        /** Fold Duo: a paused timer or stopwatch: its notification stops counting and shows the time left as text ([text]). */
+        val paused: Boolean = false, val text: String? = null) : IslandActivity
 
     /**
      * Turn-by-turn navigation, or a trip under way in a transit or ride app (Fold Duo). [maneuver] is the picture the app
@@ -445,7 +449,11 @@ class IslandListenerService : NotificationListenerService() {
         ongoing.firstOrNull { it.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) }?.let { sbn ->
             val n = sbn.notification
             return IslandActivity.Timer(sbn.packageName, title(sbn) ?: appLabel(sbn.packageName), appIcon(sbn.packageName),
-                n.`when`, n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN), sbn.key)
+                n.`when`, n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN), sbn.key, actions = islandActions(n))
+        }
+        // Fold Duo: a paused timer or stopwatch in the Clock app still belongs on the island, with its time as text.
+        ongoing.firstOrNull { it.packageName in CLOCK_APPS && !it.notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) }?.let { sbn ->
+            return pausedTimer(sbn)
         }
         return null
     }
@@ -457,8 +465,23 @@ class IslandListenerService : NotificationListenerService() {
         val n = sbn.notification
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: appLabel(sbn.packageName)
         return IslandActivity.Timer(sbn.packageName, title, appIcon(sbn.packageName),
-            n.`when`, n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN), sbn.key)
+            n.`when`, n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN), sbn.key, actions = islandActions(n))
     }
+
+    /** Fold Duo: a Clock app's paused timer or stopwatch: not counting, its time shown as the notification's text. */
+    private fun pausedTimer(sbn: StatusBarNotification): IslandActivity.Timer {
+        val n = sbn.notification
+        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: appLabel(sbn.packageName)
+        val text = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }
+        return IslandActivity.Timer(sbn.packageName, title, appIcon(sbn.packageName), n.`when`, false, sbn.key,
+            actions = islandActions(n), paused = true, text = text ?: title)
+    }
+
+    /** Fold Duo: a notification's buttons, for the island to offer (a timer's pause, resume, cancel…). */
+    private fun islandActions(n: Notification): List<IslandAction> = n.actions.orEmpty().mapNotNull { a ->
+        val label = a.title?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        IslandAction(label, a.actionIntent ?: return@mapNotNull null)
+    }.take(3)
 
     /**
      * A paused session that nobody comes back to: some players (Spotify among them) keep their session alive long
@@ -704,3 +727,12 @@ private const val FLAG_PROMOTED_ONGOING = 0x00040000
 internal fun tripShort(text: String?): String? = text?.let { TRIP_SHORT.find(it)?.value?.replace(Regex("\\s+"), " ") }
 
 private val TRIP_SHORT = Regex("""\d+(?:[.,]\d+)?\s?(?:km|mi|ft|m|min|h)\b""", RegexOption.IGNORE_CASE)
+
+/** Fold Duo: a button from an activity's notification: its label and what it does. */
+data class IslandAction(val label: String, val intent: android.app.PendingIntent)
+
+/** Fold Duo: Clock apps, whose ongoing notification is a timer or stopwatch even while paused (not counting). */
+private val CLOCK_APPS = setOf("com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock")
+
+/** Fold Duo: the clock time in a paused timer's text ("04:32" out of "Paused · 04:32"), for the slim island. */
+internal fun timerClock(text: String?): String? = text?.let { Regex("""\d{1,2}:\d{2}(?::\d{2})?""").find(it)?.value }

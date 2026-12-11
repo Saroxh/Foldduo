@@ -610,14 +610,7 @@ class MainActivity : ComponentActivity() {
                         ?.takeUnless { it is IslandActivity.Call && "CALL" in state.islandEventsOff }) {
                     IslandListenerService.open(this@MainActivity, it)
                 }
-                androidx.compose.runtime.CompositionLocalProvider(LocalShadeBackdropImage provides panelBackdrop, LocalShadeBackdropPending provides panelStandIn) {
-                HapticSurfaceHost(HapticSurface.CONTROL_CENTER, state.hapticOff) { TopPanels(topPanel.value, { OverlayBack.shown(overlayProgress, OverlayBack.swipe.value) }, deviceStatus, onClose = { topPanel.value = null },
-                    onSystemPanel = { openAndroidShade(it) }, showClock = state.notificationClock, grouped = state.groupNotifications, sections = state.notificationSections,
-                    ccControls = state.ccControls, onCcControls = model::setCcControls, ccLayout = state.ccLayout, onCcLayout = model::setCcLayout,
-                    ccSize = state.ccSize, ccCentered = state.ccCentered, ccLeft = state.ccLeft, ncLayout = state.ncLayout, ccLook = state.ccLook, ccOptions = state.ccOptions,
-                    focusModes = state.focusModes, activeFocus = state.activeFocus, onFocus = model::setFocus,
-                    onSwitchPanel = { openSystemShade(it) }) }
-                }
+                // Fold Duo: no panels of its own: a swipe down opens Android's notifications and Quick Settings.
                 HapticSurfaceHost(HapticSurface.SPOTLIGHT, state.hapticOff) { SpotlightOverlay(spotlightVisible.value, { OverlayBack.shown(overlayProgress, OverlayBack.swipe.value) }, state, onClose = { spotlightVisible.value = false },
                     onLaunch = { launchApp(it) },
                     // A Folio setting found in Spotlight: Settings opens on its page and scrolls to the row, as a result in Settings search does.
