@@ -25,7 +25,8 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 ## What Fold Duo changes from Folio
 
 - **Search like iOS:** the Search pill above the dock opens Spotlight to find an app, instead of opening Google.
-  (The old behavior is still in Settings › Search.)
+  (The old behavior is still in Settings › Search.) Spotlight ends with **Ask Claude**, which sends what you typed to Claude.
+- **Open Beside:** in an app's menu on the unfolded screen; the next app you tap opens with it in split screen.
 - **iPhone layout when folded:** on the cover screen, the status bar is at the top and the dock along the bottom, like an
   iPhone. Unfolded, the inner screen keeps the iPhone Duo layout (Settings › Status › iPhone Layout When Folded).
 - **Folders like iPhone:** in edit mode, hold an app over the middle of another one and let go to make a folder. It opens
@@ -43,14 +44,19 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
   runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
   (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it. It also
-  shows the charge for a moment when you plug in, a red timer while the screen is recorded, and the hotspot while it's on.
+  shows the charge for a moment when you plug in, earbuds dropping to 10%, a red timer while the screen is recorded, and
+  the hotspot while it's on.
 - **The page left of Home is the news:** the Today View with search, the date and one tall news card, no suggestions,
   widgets, Google Discover or compass button (no Google app needed; the card's header opens Google News).
 - **Metric** weather (°C), whatever the phone's region.
+- **Weather wallpaper:** a third background choice: the sky outside by day and night, with sun, clouds, rain and snow,
+  lightly animated (Settings › Wallpaper).
+- **Unlock onto Home:** the icons zoom in and settle, like iPhone.
 - **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
   smooth: background work waits until the animation is over.
-- **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone. **Icon Appearance** like iOS 18:
-  Default, Dark, Automatic (dark in dark mode) or Tinted in one color (Settings › Icons).
+- **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone. Icon Style's **Dark** and
+  **Tinted** are drawn like iOS 18 (on black, from the app's themed icon), Dark can follow dark mode, and **Accent From
+  Wallpaper** colors badges, Tinted icons and the Today View's day (Settings › Icons).
 - **iOS haptics** throughout the app (`IosHaptics.kt`).
 - **No camera Dynamic Island**, and **Android's Control Center** (Quick Settings). Fold Duo's Notification Center stays.
 - **Lighter:** no Google Discover, Simple Mode, Screenshot Mode, Lock Cover, Market or camera island; English and French only.
