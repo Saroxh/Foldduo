@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -127,16 +128,19 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
         Icon(androidx.compose.material.icons.Icons.Rounded.Bolt, null, tint = Color(0xFF34C759), modifier = Modifier.size(24.dp))
         Text("$level%", color = Color(0xFF34C759), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
+    // Fold Duo: the second activity, opened in the island by a long press on its circle (iPhone's), until it closes again.
+    var swapped by remember { mutableStateOf<IslandActivity?>(null) }
+    val islandLive = swapped ?: shown
     AnimatedVisibility(activity != null && !transient,
         enter = if (reduceMotion) fadeIn() else fadeIn() + scaleIn(initialScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT)),
         exit = if (reduceMotion) fadeOut() else fadeOut() + scaleOut(targetScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT))) {
-        shown?.let { live ->
+        islandLive?.let { live -> key(swapped != null, live.packageName) {
             VerticalIsland(IslandContent.Live(live), anchor, side = 1, windowWidth = windowWidth, windowHeight = windowHeight,
                 onOpen = onOpen, onMessage = {}, onShape = { top, bottom, width, open ->
                     val next = IslandShape(top, bottom, width, open)
                     if (islandShape != next) islandShape = next
-                })
-        }
+                }, startExpanded = swapped != null, onCollapsed = { swapped = null })
+        } }
     }
     SidePill(recording && activity == null && !transient, centerY, 96, reduceMotion) {
         Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFFF3B30)))
@@ -172,10 +176,18 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
             if (activity != null && shape != null) (shape.bottom + SECOND_GAP_DP.dp.roundToPx()) to shape.width.toDp()
             else (centerY + 48.dp.roundToPx() + SECOND_GAP_DP.dp.roundToPx()) to 46.dp
         }
+        // The activity opened from the circle has ended: the island goes back to the main one.
+        if (swapped != null && (second as? SecondItem.Live)?.activity?.packageName != swapped?.packageName) SideEffect { swapped = null }
         var lastSecond by remember { mutableStateOf<SecondItem?>(null) }
         if (second != null) SideEffect { lastSecond = second }
         // An open island has the room to itself, as on iPhone.
-        SecondBubble(second != null && shape?.open != true, top, width, reduceMotion, onClick = {
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        SecondBubble(second != null && shape?.open != true && swapped == null, top, width, reduceMotion,
+            // As on iPhone: a long press opens its controls in the island, where the main one was.
+            onLongClick = (second as? SecondItem.Live)?.activity?.takeIf { FOLDDUO_ISLAND_IOS_GESTURES && expandable(it) }?.let { live -> {
+                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); swapped = live
+            } },
+            onClick = {
             when (val item = second) {
                 is SecondItem.Live -> onOpen(item.activity)
                 SecondItem.Hotspot -> runCatching { context.startActivity(android.content.Intent("android.settings.TETHER_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -201,6 +213,10 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
     }
 }
 
+/** Whether an activity has controls to open in the island (a long press shows them). */
+private fun expandable(live: IslandActivity): Boolean = live is IslandActivity.Media || live is IslandActivity.Call ||
+    live is IslandActivity.Navigation || live is IslandActivity.Timer
+
 /** Fold Duo: what the island's second circle holds. */
 private sealed interface SecondItem {
     data class Live(val activity: IslandActivity) : SecondItem
@@ -217,7 +233,9 @@ private data class IslandShape(val top: Int, val bottom: Int, val width: Int, va
  * thinning and snapping as they part (and closing up again as it goes back in).
  */
 @Composable
-private fun SecondBubble(visible: Boolean, topPx: Int, width: androidx.compose.ui.unit.Dp, reduceMotion: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun SecondBubble(visible: Boolean, topPx: Int, width: androidx.compose.ui.unit.Dp, reduceMotion: Boolean, onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val progress = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(visible, reduceMotion) {
@@ -261,7 +279,7 @@ private fun SecondBubble(visible: Boolean, topPx: Int, width: androidx.compose.u
         }
         Box(Modifier.align(Alignment.TopEnd).offset(y = with(density) { (cy - r).toDp() }).padding(end = 6.dp)
             .size(width).graphicsLayer { alpha = ((f - .35f) / .65f).coerceIn(0f, 1f) }
-            .clip(androidx.compose.foundation.shape.CircleShape).clickable(onClick = onClick),
+            .clip(androidx.compose.foundation.shape.CircleShape).combinedClickable(onLongClick = onLongClick, onClick = onClick),
             contentAlignment = Alignment.Center) { content() }
     }
 }

@@ -408,6 +408,9 @@ class IslandListenerService : NotificationListenerService() {
         if (n.category == Notification.CATEGORY_TRANSPORT || n.category == Notification.CATEGORY_PROGRESS) return false
         // Fold Duo: a Clock app's timer or stopwatch may be a Live Update too; it is a timer, not a trip.
         if (sbn.packageName in CLOCK_APPS) return false
+        // Fold Duo: the screen recorder's own notification (a Live Update on One UI) is not a trip; the island shows the
+        // recording by itself.
+        if (screenRecorder(sbn)) return false
         if (sbn.packageName in TRIP_APPS && n.extras.getCharSequence(Notification.EXTRA_TITLE) != null) return true
         // Android 16 Live Updates (Notification.FLAG_PROMOTED_ONGOING).
         return n.flags and FLAG_PROMOTED_ONGOING != 0 && n.extras.getCharSequence(Notification.EXTRA_TITLE) != null
@@ -791,6 +794,17 @@ private val TRIP_SHORT = Regex("""\d+(?:[.,]\d+)?\s?(?:km|mi|ft|m|min|h)\b""", R
 data class IslandButton(val label: String, val intent: android.app.PendingIntent)
 
 /** Fold Duo: Clock apps, whose ongoing notification is a timer or stopwatch even while paused (not counting). */
+/** Fold Duo: the screen recorder's notification (Samsung's, Android's own in System UI). */
+private fun screenRecorder(sbn: StatusBarNotification): Boolean {
+    val p = sbn.packageName
+    if (p in SCREEN_RECORDERS || "screenrecord" in p) return true
+    if (p != "android" && p != "com.android.systemui") return false
+    val words = listOfNotNull(sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE), sbn.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+        .joinToString(" ").lowercase()
+    return listOf("record", "enregistr").any { it in words }
+}
+private val SCREEN_RECORDERS = setOf("com.samsung.android.app.smartcapture", "com.sec.android.app.screenrecorder", "com.samsung.android.screenrecorder")
+
 private val CLOCK_APPS = setOf("com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock")
 
 /** Fold Duo: the clock time in a paused timer's text ("04:32" out of "Paused · 04:32"), for the slim island. */

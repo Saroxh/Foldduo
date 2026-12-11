@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.Text
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -204,7 +205,9 @@ internal fun cameraSideEdge(left: Int, top: Int, right: Int, bottom: Int, window
 internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rect, side: Int, windowWidth: Int, windowHeight: Int,
     onOpen: (IslandActivity) -> Unit, onMessage: (IslandEvent.Message) -> Unit,
     /** Fold Duo: where the island's black shape is (top, bottom, width in px), for the second circle under it; also whether it is open. */
-    onShape: ((top: Int, bottom: Int, width: Int, open: Boolean) -> Unit)? = null) {
+    onShape: ((top: Int, bottom: Int, width: Int, open: Boolean) -> Unit)? = null,
+    /** Fold Duo: open the island already expanded (a long press on the second circle), and hear when it closes again. */
+    startExpanded: Boolean = false, onCollapsed: () -> Unit = {}) {
     val islandStrings = androidx.compose.ui.platform.LocalContext.current.strings()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val live = (content as? IslandContent.Live)?.activity
@@ -212,7 +215,10 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
     val call = live as? IslandActivity.Call
     val callControls = call != null && (call.canAnswer || call.canDecline || call.canHangUp || call.canMute || call.canSpeaker)
     // A ringing call opens straight into its answer and decline buttons, like the island's incoming-call card.
-    var expanded by remember(media?.packageName, call?.key, call?.incoming) { mutableStateOf(call?.incoming == true && callControls) }
+    var expanded by remember(media?.packageName, call?.key, call?.incoming) { mutableStateOf((call?.incoming == true && callControls) || startExpanded) }
+    var wasExpanded by remember { mutableStateOf(expanded) }
+    LaunchedEffect(expanded) { if (expanded) wasExpanded = true else if (wasExpanded) { wasExpanded = false; onCollapsed() } }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     androidx.activity.compose.BackHandler(expanded) { expanded = false }
     val reduceMotion = LocalReduceMotion.current
     val bouncy = FolioMotion.spring<androidx.compose.ui.unit.IntSize>(.72f to 420f)
@@ -306,7 +312,8 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
             when {
                 // Fold Duo: once open, a tap on the island (not on its buttons) opens the activity's app.
                 expanded && live != null -> { expanded = false; onOpen(live) }
-                media != null || callControls || trip != null || timerCard -> expanded = !expanded
+                // Fold Duo: as on iPhone, a tap opens the app and a long press opens the island's controls.
+                !FOLDDUO_ISLAND_IOS_GESTURES && (media != null || callControls || trip != null || timerCard) -> expanded = !expanded
                 live != null -> onOpen(live)
                 else -> ((content as? IslandContent.Event)?.event as? IslandEvent.Message)?.let(onMessage)
             }
@@ -327,7 +334,12 @@ internal fun VerticalIsland(content: IslandContent, camera: android.graphics.Rec
                 if (card && live != null) ExpandedCardContent(live) { expanded = false; onOpen(live) }
             }
             Box(Modifier.shadow(8.dp, RoundedCornerShape(width / 2)).clip(RoundedCornerShape(width / 2)).background(Color.Black)
-                .clickable(pressed, null, onClickLabel = if (expanded && live != null) stringResource(R.string.open_1_s, live.title) else if (media != null || callControls || trip != null || timerCard) stringResource(R.string.expand) else describe(content, islandStrings)) { onTap() }
+                .combinedClickable(pressed, null,
+                    onClickLabel = if ((expanded || FOLDDUO_ISLAND_IOS_GESTURES) && live != null) stringResource(R.string.open_1_s, live.title) else if (media != null || callControls || trip != null || timerCard) stringResource(R.string.expand) else describe(content, islandStrings),
+                    onLongClickLabel = if (FOLDDUO_ISLAND_IOS_GESTURES && (media != null || callControls || trip != null || timerCard)) stringResource(R.string.expand) else null,
+                    onLongClick = if (FOLDDUO_ISLAND_IOS_GESTURES && (media != null || callControls || trip != null || timerCard)) {{
+                        if (!expanded) { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); expanded = true }
+                    }} else null) { onTap() }
                 .semantics { contentDescription = describe(content, islandStrings) }.testTag("vertical-island"))
             leading()
             trailing()

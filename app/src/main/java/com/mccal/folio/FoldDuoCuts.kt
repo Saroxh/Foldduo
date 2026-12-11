@@ -164,3 +164,6 @@ internal const val FOLDDUO_RETURN_TO_ICON = true
 
 /** Fold Duo: the Shortcuts widget (flashlight, Work Focus, a Pomodoro timer, app pairs and more). */
 internal const val FOLDDUO_SHORTCUTS_WIDGET = true
+
+/** Fold Duo: the island answers as iPhone's does: a tap opens the app, a long press opens its controls (the second circle too). */
+internal const val FOLDDUO_ISLAND_IOS_GESTURES = true
