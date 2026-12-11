@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>An iPhone-style Home Screen for the Galaxy Z Fold 7, and for Samsung phones that don't fold</b><br>
-  An iPhone layout on the cover screen, iOS folders, motion, icons and haptics, a side-key island for live activities and a news page.
+  An iPhone layout on the cover screen, iOS folders, motion and Tinted icons, a side-key island for live activities,
+  split screen and app pairs, and a news page.
   Two APKs: <b>Fold Duo</b> for the Fold, <b>Fold Duo Slab</b> for a Galaxy S or A.
 </p>
 
@@ -24,54 +25,69 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 
 ## What Fold Duo changes from Folio
 
-- **Search like iOS:** the Search pill above the dock opens Spotlight to find an app, instead of opening Google.
-  (The old behavior is still in Settings › Search.) Spotlight ends with **Ask Claude**, which sends what you typed to Claude.
-- **Open Beside:** in an app's menu on the unfolded screen; the next app you tap opens with it in split screen.
-- **App pairs:** Create Pair in an app's menu, then tap a second app: one icon on Home that opens both side by side.
-- **Car mode:** connected to a car's Bluetooth, Home shows big buttons for maps, music, phone and messages.
-- **Night Home:** a Focus that dims the wallpaper or goes dark (Sleep, on its schedule) dims Home and turns the icons Dark.
+### Home and apps
+
 - **iPhone layout when folded:** on the cover screen, the status bar is at the top and the dock along the bottom, like an
   iPhone. Unfolded, the inner screen keeps the iPhone Duo layout (Settings › Status › iPhone Layout When Folded).
-- **Folders like iPhone:** in edit mode, hold an app over the middle of another one and let go to make a folder. It opens
-  right away and is named after the kind of apps in it (Social, Games, Utilities…). Folder icons show nine apps in a 3×3
-  grid, open folders show three columns, and folders can go in the dock.
-- **Gather apps while moving:** while carrying an app, tap other apps with a second finger. They stack under your finger
-  with a count, and land together: one after another on Home or in the dock, into a folder, or into a new folder.
-- **App widgets fit in:** widgets from other apps (Claude, Gmail…) are drawn as their app made them, with iOS's rounded corners,
-  and a widget that needs more room than its place is scaled down to fit instead of being cut off.
-- **Claude widget like iOS:** a built-in Claude widget with a Chat pill over Camera and Voice buttons, laid out like
-  Claude's iOS widget.
-- **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
-- **App drawer:** the App Library is Android's app list, a grid of icons grouped by category (Social, Games, Utilities…), A to Z within each, with search on top.
-  A light tick marks each category as you scroll, and an index of category icons on the right edge jumps to one.
-  Recently Added comes first.
-- **Weather on the Side Bar:** the condition and temperature under the time.
-- **Bluetooth batteries on the Side Bar:** under the phone's status, a small ring with the charge of each connected device that reports one (earbuds, a watch), up to two.
-- **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
-  runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
-  (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it. It also
-  shows the charge for a moment when you plug in, earbuds dropping to 10%, a red timer while the screen is recorded, and
-  the hotspot while it's on. Two at once: the next one waits in a small circle under the island, like iPhone's.
-- **The page left of Home is the news:** the Today View with search, the date and one tall news card, no suggestions,
-  widgets, Google Discover or compass button (no Google app needed; the card's header opens Google News).
-- **Metric** weather (°C), whatever the phone's region.
-- **Photo Shuffle:** a background that moves through photos you pick, on each unlock, hourly or daily (Settings › Wallpaper).
+- **Folders like iPhone:** hold an app over another in edit mode to make a folder, named after the kind of apps in it.
+  Folder icons show nine apps in a 3×3 grid, open folders show three columns, and folders can go in the dock.
+- **Gather apps while moving:** while carrying an app, tap others with a second finger; they land together.
+- **Swap places:** dropping an app on another swaps the two; nothing else on the page shifts.
+- **Search like iOS:** the Search pill opens Spotlight. Its last row, **Ask Claude**, sends what you typed to Claude.
+- **App drawer:** Android's app list, grouped by category with Recently Added first, an index of category icons on the
+  right edge and a light tick at each category as you scroll.
 - **Require Fingerprint:** in an app's menu; the app asks for your fingerprint (or PIN) before it opens from Home.
-- **Weather wallpaper:** a third background choice: the sky outside by day and night, with sun, clouds, rain and snow,
-  lightly animated (Settings › Wallpaper).
 - **Unlock onto Home:** the icons zoom in and settle, like iPhone.
-- **iOS motion:** Home pushes in as an app opens from its icon and springs back when you return. Coming back to Home stays
-  smooth: background work waits until the animation is over.
-- **iOS icons:** every app icon is masked as a continuous-corner squircle, like on iPhone. Icon Style's **Dark** and
-  **Tinted** are drawn like iOS 18 (on black, from the app's themed icon), Dark can follow dark mode, and **Accent From
-  Wallpaper** colors badges, Tinted icons and the Today View's day (Settings › Icons).
-- **iOS haptics** throughout the app (`IosHaptics.kt`).
-- **No camera Dynamic Island**, and **Android's own shade**: a swipe down opens Android's notifications and Quick Settings.
-- **Lighter:** no Google Discover, Simple Mode, Screenshot Mode, Lock Cover, Market or camera island; English and French only.
-- **Fold Duo Slab:** a second APK for phones that don't fold: iPhone layout always, no fold settings, its own app id.
 
-Plus everything Folio already does: Notification Center, Spotlight, Today View, Smart Stacks, jiggle mode, App Library,
-Focus modes, iOS-style long-press menus, themes and jailbreak-inspired tweaks.
+### Split screen (unfolded)
+
+- **Open Beside:** in an app's menu; the next app you tap opens with it side by side.
+- **App pairs:** Create Pair in an app's menu, then tap a second app: one icon on Home that opens both side by side.
+
+### Side-key island
+
+- An upright island on the right edge by the fingerprint sensor, shown only while a live activity runs: music, calls,
+  timers and stopwatches (with their pause, resume and cancel buttons), and trips in maps, transit and ride apps (turn
+  arrow, distance and a progress line).
+- A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it.
+- It also shows the charge when you plug in, earbuds dropping to 10%, the screen being recorded and the hotspot.
+- **Two at once:** the next activity splits off the island like a drop of liquid and waits in a circle under it.
+
+### Look
+
+- **iOS icons:** every icon is a continuous-corner squircle. Icon Style's **Dark** and **Tinted** are drawn like iOS 18;
+  with Tinted, Home's widgets, folders and the news take the tint too. Tinted can take its color from the wallpaper, or
+  from one of the wallpaper's main colors.
+- **Accent From Wallpaper:** one color from the wallpaper for badges, Tinted icons and the Today View's day.
+- **Wallpapers:** Android's, Fold Duo's own background, **Weather** (the sky outside, lightly animated) or **Photo
+  Shuffle** (photos you pick, changing on unlock, hourly or daily).
+- **Night Home:** a Focus that dims the wallpaper or goes dark (Sleep, on its schedule) dims Home and turns the icons Dark.
+- **iOS motion and haptics** throughout.
+
+### Widgets and pages
+
+- **The page left of Home is the news:** search, the date and one tall news card (no Google app needed).
+- **Claude widget like iOS**, and widgets from other apps drawn as their app made them, scaled to fit.
+- **Side Bar status:** the weather under the time, and the charge of connected Bluetooth devices (earbuds, a watch).
+- **Metric** weather (°C), whatever the phone's region.
+
+### Phone
+
+- **Car mode:** connected to a car's Bluetooth, Home shows big buttons for maps, music, phone and messages.
+- **Android's own shade:** a swipe down opens Android's notifications and Quick Settings.
+- **Updates inside the app:** Settings › General › Software Update installs new Fold Duo releases.
+
+### Lighter
+
+No Notification Center or Control Center of its own, no Google Discover, Simple Mode, Screenshot Mode, Lock Cover,
+Market or camera island; English and French only.
+
+### Fold Duo Slab
+
+A second APK for phones that don't fold: the iPhone layout always, no fold settings, and its own app id.
+
+Plus what Folio already does: Spotlight, Today View, Smart Stacks, jiggle mode, Focus modes, iOS-style long-press menus,
+themes and jailbreak-inspired tweaks.
 
 ## Install
 
