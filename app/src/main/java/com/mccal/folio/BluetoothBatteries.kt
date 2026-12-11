@@ -83,7 +83,10 @@ internal object BluetoothBatteries {
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1); val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         if (level < 0 || scale <= 0) return null
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        return Device("Galaxy Z Fold", level * 100 / scale, Kind.PHONE,
+        // The phone's own name from its settings ("Romain's S25"), else its model.
+        val name = runCatching { android.provider.Settings.Global.getString(context.contentResolver, "device_name") }.getOrNull()
+            ?.takeIf { it.isNotBlank() } ?: android.os.Build.MODEL
+        return Device(name, level * 100 / scale, Kind.PHONE,
             charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL)
     }
 

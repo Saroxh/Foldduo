@@ -465,7 +465,8 @@ internal fun LauncherState.withPreset(screen: LayoutScreen, preset: LayoutPreset
  * the Duo layout. Only what Home reads changes; nothing here is saved.
  */
 internal fun LauncherState.forScreen(screen: LayoutScreen): LauncherState =
-    if (screen != LayoutScreen.COVER || !coverIphone) this
+    // Fold Duo Slab: a phone with one screen always gets the iPhone layout, whatever its size.
+    if (!FOLDDUO_SLAB && (screen != LayoutScreen.COVER || !coverIphone)) this
     else copy(verticalStatus = false, railActivities = false, compact = compact.copy(dockPlacement = DockPlacement.BOTTOM))
 
 /** The saved layout [screen] uses: the upright inner screen falls back to the inner one until it has its own. */

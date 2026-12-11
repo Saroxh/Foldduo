@@ -38,6 +38,10 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew :app:assembleFast 2>&1 | tee build.log
+          mkdir -p out && cp app/build/outputs/apk/fast/*.apk out/FoldDuo.apk
+          # Fold Duo Slab: the same app for a phone that doesn't fold (its own app id and name).
+          ./gradlew :app:assembleFast -PfoldduoSlab=true 2>&1 | tee -a build.log
+          cp app/build/outputs/apk/fast/*.apk out/FoldDuoSlab.apk
       - name: Show compile errors
         if: failure()
         shell: bash
@@ -48,6 +52,13 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: foldduo-apk
-          path: app/build/outputs/apk/fast/*.apk
+          path: out/FoldDuo.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Keep the Slab APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: foldduo-slab-apk
+          path: out/FoldDuoSlab.apk
           if-no-files-found: error
           retention-days: 30

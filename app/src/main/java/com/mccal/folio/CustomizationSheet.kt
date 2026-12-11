@@ -659,7 +659,8 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         CardNote(stringResource(R.string.refresh_icons_note))
                     }
                     if (page == CustomizationPage.STATUS) SettingsCard(stringResource(R.string.side_rail)) {
-                        SettingsSwitch(stringResource(R.string.cover_iphone_layout), state.coverIphone, model::setCoverIphone, "cover-iphone-switch")
+                        // Fold Duo Slab: one screen, always the iPhone layout, so nothing to choose.
+                        if (!FOLDDUO_SLAB) SettingsSwitch(stringResource(R.string.cover_iphone_layout), state.coverIphone, model::setCoverIphone, "cover-iphone-switch")
                         // Fold Duo: the island by the side key, for live activities only (SideKeyIsland). It reads them from notifications.
                         val sideIslandContext = androidx.compose.ui.platform.LocalContext.current
                         SettingsSwitch(stringResource(R.string.side_key_island), state.island, { on ->
@@ -671,7 +672,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             runCatching { sideIslandContext.startActivity(IslandListenerService.accessSettingsIntent(sideIslandContext)) }
                         })
                         CardNote(stringResource(R.string.side_key_island_note))
-                        CardNote(stringResource(R.string.cover_iphone_layout_note))
+                        if (!FOLDDUO_SLAB) CardNote(stringResource(R.string.cover_iphone_layout_note))
                         SettingsSwitch(stringResource(R.string.left_handed_layout_rail_on_the_left), state.leftHanded, model::setLeftHanded, "left-handed-switch")
                         SettingsSwitch(stringResource(R.string.show_app_names), state.labels, model::setLabels, "label-switch")
                         SettingsReveal(state.labels) { IosMenuRow(stringResource(R.string.name_size), LabelSize.entries.map { it to stringResource(it.label) }, state.labelSize, model::setLabelSize, tag = "label-size") }
@@ -787,7 +788,8 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                     // What Folio has learned about how fast you fold (it adapts the animation to this).
                     val foldPrefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("folio", 0)
                     var learned by remember { mutableStateOf(foldPrefs.getFloat("fold_open_ms", 520f) to foldPrefs.getFloat("fold_close_ms", 650f)) }
-                    SettingsCard(stringResource(R.string.your_fold_timing)) {
+                    // Fold Duo Slab: no hinge, so no fold timing, fold animation or folding from Home; StandBy stays.
+                    if (!FOLDDUO_SLAB) SettingsCard(stringResource(R.string.your_fold_timing)) {
                         Text(stringResource(R.string.unfold_about_1_ms_fold_about_2_ms, learned.first.toInt(), learned.second.toInt()),
                             style = MaterialTheme.typography.bodyLarge)
                         CardAction(stringResource(R.string.reset_fold_timing), onClick = {
@@ -799,7 +801,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                     // Duo Fold Live on: Folio's fold effect and stay-awake helper are paused (DuoFoldLiveLink); say so here.
                     val duoFoldLive = DuoFoldLiveLink.rememberActive().value
                     // The fold animation is the Duet tweak now; its styles and sliders live on its own page.
-                    SettingsCard(stringResource(R.string.fold_animation)) {
+                    if (!FOLDDUO_SLAB) SettingsCard(stringResource(R.string.fold_animation)) {
                         val duetOn = DUET_ID in state.installedTweaks && state.foldEffect
                         IosNavRow("Duet", if (duetOn) stringResource(state.duet.look.name) else stringResource(R.string.off), // english-only
                             { tweakId = DUET_ID; onPage(CustomizationPage.FOLD_TWEAK) }, "fold-duet")
@@ -851,7 +853,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         if (saverSetup) StandByScreenSaverAlert(onOpen = { saverSetup = false; openScreenSaverSettings(sheetContext) },
                             onCancel = { saverSetup = false })
                     }
-                    SettingsCard(stringResource(R.string.closing_from_home)) {
+                    if (!FOLDDUO_SLAB) SettingsCard(stringResource(R.string.closing_from_home)) {
                         SettingsSwitch(stringResource(R.string.stay_awake_on_the_cover_screen), state.stayAwakeOnFold, model::setStayAwakeOnFold, "fold-awake-switch")
                         CardNote(stringResource(R.string.samsung_locks_the_phone_when_you_fold_on))
                         if (duoFoldLive) CardNote(stringResource(R.string.duo_fold_live_handles_folds))

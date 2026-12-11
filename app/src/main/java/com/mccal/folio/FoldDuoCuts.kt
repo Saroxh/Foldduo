@@ -25,6 +25,10 @@ internal object FoldDuoCuts {
         R.string.cc_wifi_name, R.string.cc_reset, R.string.pull_target_title,
     )
 
+    /** Rows about the hinge and the cover screen, which a slab phone doesn't have. */
+    private val slabRemovedRows = setOf(R.string.cover_iphone_layout, R.string.fold_animation, R.string.your_fold_timing,
+        R.string.stay_awake_on_the_cover_screen)
+
     /** Whether Settings search should leave out the row [title] on [page]: it sets up something Fold Duo removed. */
     fun removedSetting(title: Int, page: CustomizationPage): Boolean =
         (!ISLAND && (page in islandPages || title in removedRows)) || (!FOLIO_CONTROL_CENTER && title in removedRows) ||
@@ -33,6 +37,8 @@ internal object FoldDuoCuts {
             // No Market or Tweaks pages either; the Duo fold animation stays (FOLD_TWEAK).
             (!FOLDDUO_SCREENSHOT_MODE && (page == CustomizationPage.SCREENSHOT_SWAP || title == R.string.screenshot_mode || title == R.string.screenshot_swap_apps)) ||
             (!FOLDDUO_DISCOVER && title == R.string.google_discover) ||
+            // Fold Duo Slab: nothing to fold.
+            (FOLDDUO_SLAB && title in slabRemovedRows) ||
             (!FOLDDUO_MARKET && (page in marketPages || title == R.string.market || title == R.string.tweaks || title == R.string.tweak_library))
 
     /** Whether a request for [panel] may draw Fold Duo's own panel, or must go to Android's. */

@@ -48,7 +48,11 @@ jobs:
           key: foldduo-debug-keystore-v1
       - name: Build
         if: steps.version.outputs.exists == 'false'
-        run: ./gradlew :app:assembleFast
+        run: |
+          ./gradlew :app:assembleFast
+          mkdir -p out && cp app/build/outputs/apk/fast/*.apk out/fold.apk
+          ./gradlew :app:assembleFast -PfoldduoSlab=true
+          cp app/build/outputs/apk/fast/*.apk out/slab.apk
       - name: Publish the release
         if: steps.version.outputs.exists == 'false'
         shell: bash
@@ -57,7 +61,10 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           apk="FoldDuo-${VERSION}.apk"
-          cp app/build/outputs/apk/fast/*.apk "$apk"
+          slab="FoldDuoSlab-${VERSION}.apk"
+          cp out/fold.apk "$apk"
+          cp out/slab.apk "$slab"
           sha256sum "$apk" | tee "$apk.sha256"
-          gh release create "foldduo-v${VERSION}" "$apk" "$apk.sha256" --target "$GITHUB_SHA" \
+          sha256sum "$slab" | tee "$slab.sha256"
+          gh release create "foldduo-v${VERSION}" "$apk" "$apk.sha256" "$slab" "$slab.sha256" --target "$GITHUB_SHA" \
             --title "Fold Duo ${VERSION}" --notes-file "release-notes/${VERSION}.md" --latest
