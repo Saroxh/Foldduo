@@ -27,6 +27,9 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 - **Search like iOS:** the Search pill above the dock opens Spotlight to find an app, instead of opening Google.
   (The old behavior is still in Settings › Search.) Spotlight ends with **Ask Claude**, which sends what you typed to Claude.
 - **Open Beside:** in an app's menu on the unfolded screen; the next app you tap opens with it in split screen.
+- **App pairs:** Create Pair in an app's menu, then tap a second app: one icon on Home that opens both side by side.
+- **Car mode:** connected to a car's Bluetooth, Home shows big buttons for maps, music, phone and messages.
+- **Night Home:** a Focus that dims the wallpaper or goes dark (Sleep, on its schedule) dims Home and turns the icons Dark.
 - **iPhone layout when folded:** on the cover screen, the status bar is at the top and the dock along the bottom, like an
   iPhone. Unfolded, the inner screen keeps the iPhone Duo layout (Settings › Status › iPhone Layout When Folded).
 - **Folders like iPhone:** in edit mode, hold an app over the middle of another one and let go to make a folder. It opens
@@ -41,6 +44,7 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 - **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
 - **App drawer:** the App Library is Android's app list, a grid of icons grouped by category (Social, Games, Utilities…), A to Z within each, with search on top.
   A light tick marks each category as you scroll, and an index of category icons on the right edge jumps to one.
+  Recently Added comes first.
 - **Weather on the Side Bar:** the condition and temperature under the time.
 - **Bluetooth batteries on the Side Bar:** under the phone's status, a small ring with the charge of each connected device that reports one (earbuds, a watch), up to two.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
