@@ -38,7 +38,7 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
   right edge and a light tick at each category as you scroll.
 - **Require Fingerprint:** in an app's menu; the app asks for your fingerprint (or PIN) before it opens from Home.
 - **Unlock onto Home:** the icons zoom in and settle, like iPhone.
-- **Put away into the icon:** back from an app, a card in its color shrinks into the icon it was opened from.
+- **Put away into the icon:** back from an app, a card in its color shrinks into the icon (or folder) it was opened from.
 
 ### Split screen (unfolded)
 
@@ -50,9 +50,10 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 - An upright island on the right edge by the fingerprint sensor, shown only while a live activity runs: music, calls,
   timers and stopwatches (with their pause, resume and cancel buttons), and trips in maps, transit and ride apps (turn
   arrow, distance and a progress line).
-- A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it.
+- Like iPhone: a tap opens the activity's app, a long press opens its controls; a tap elsewhere closes them.
 - It also shows the charge when you plug in, earbuds dropping to 10%, the screen being recorded and the hotspot.
-- **Two at once:** the next activity splits off the island like a drop of liquid and waits in a circle under it.
+- **Two at once:** the next activity splits off the island like a drop of liquid and waits in a circle under it; a
+  long press on the circle opens its controls in the island.
 
 ### Look
 
