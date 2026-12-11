@@ -66,7 +66,7 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
   **Tinted** are drawn like iOS 18 (on black, from the app's themed icon), Dark can follow dark mode, and **Accent From
   Wallpaper** colors badges, Tinted icons and the Today View's day (Settings › Icons).
 - **iOS haptics** throughout the app (`IosHaptics.kt`).
-- **No camera Dynamic Island**, and **Android's Control Center** (Quick Settings). Fold Duo's Notification Center stays.
+- **No camera Dynamic Island**, and **Android's own shade**: a swipe down opens Android's notifications and Quick Settings.
 - **Lighter:** no Google Discover, Simple Mode, Screenshot Mode, Lock Cover, Market or camera island; English and French only.
 - **Fold Duo Slab:** a second APK for phones that don't fold: iPhone layout always, no fold settings, its own app id.
 
