@@ -65,20 +65,75 @@ internal object IconAppearance {
 
     /**
      * Dark: the app's foreground on near-black. A foreground that is mostly dark (a black glyph meant for a white
-     * background) would vanish, so it is drawn from the monochrome icon in white instead, or left as the app drew it.
+     * background) would vanish, so it is drawn from the monochrome icon in white instead. An icon that comes as one flat
+     * picture (many do on One UI) has its background color taken out instead ([withoutBackground]).
      */
-    private fun darkIcon(drawable: Drawable, size: Int): Bitmap? {
-        if (drawable !is AdaptiveIconDrawable) return null
-        val foreground = drawable.foreground ?: return null
-        val (bitmap, canvas) = base(size)
+    private fun darkIcon(drawable: Drawable, size: Int): Bitmap {
+        val foreground = (drawable as? AdaptiveIconDrawable)?.foreground
         drawable.setBounds(0, 0, size, size)
-        if (mostlyDark(foreground, size)) {
-            val mono = monochrome(drawable) ?: return null
-            mono.setBounds(0, 0, size, size)
-            mono.colorFilter = PorterDuffColorFilter(0xFFF2F2F7.toInt(), PorterDuff.Mode.SRC_IN)
-            mono.draw(canvas)
-            mono.colorFilter = null
-        } else foreground.draw(canvas)
+        if (foreground != null) {
+            if (!mostlyDark(foreground, size)) {
+                val (bitmap, canvas) = base(size)
+                foreground.draw(canvas)
+                return bitmap
+            }
+            monochrome(drawable)?.let { mono ->
+                val (bitmap, canvas) = base(size)
+                mono.setBounds(0, 0, size, size)
+                mono.colorFilter = PorterDuffColorFilter(0xFFF2F2F7.toInt(), PorterDuff.Mode.SRC_IN)
+                mono.draw(canvas)
+                mono.colorFilter = null
+                return bitmap
+            }
+        }
+        return withoutBackground(drawable, size)
+    }
+
+    /**
+     * A flat icon on near-black: the color around its edge (its background) is taken out, and what is left keeps its
+     * colors; if what is left is mostly dark, it is lightened so it reads on black.
+     */
+    private fun withoutBackground(drawable: Drawable, size: Int): Bitmap {
+        val art = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(Canvas(art))
+        val pixels = IntArray(size * size)
+        art.getPixels(pixels, 0, size, 0, 0, size, size)
+        // The background: the average opaque color on a ring a little inside the edge.
+        val inset = (size * .14f).toInt()
+        var r = 0L; var g = 0L; var b = 0L; var n = 0
+        for (i in inset until size - inset step 4) for ((x, y) in listOf(i to inset, i to size - 1 - inset, inset to i, size - 1 - inset to i)) {
+            val p = pixels[y * size + x]
+            if ((p ushr 24) < 200) continue
+            r += p shr 16 and 0xFF; g += p shr 8 and 0xFF; b += p and 0xFF; n++
+        }
+        if (n > 0) {
+            val br = (r / n).toInt(); val bg = (g / n).toInt(); val bb = (b / n).toInt()
+            var keptLight = 0f; var kept = 0
+            for (i in pixels.indices) {
+                val p = pixels[i]
+                val dr = (p shr 16 and 0xFF) - br; val dg = (p shr 8 and 0xFF) - bg; val db = (p and 0xFF) - bb
+                val distance = kotlin.math.sqrt((dr * dr + dg * dg + db * db).toFloat())
+                // Near the background color fades out; a soft edge keeps anti-aliasing.
+                val keep = ((distance - 28f) / 40f).coerceIn(0f, 1f)
+                val alpha = ((p ushr 24) * keep).toInt()
+                pixels[i] = (alpha shl 24) or (p and 0xFFFFFF)
+                if (alpha > 128) { kept++; keptLight += (.2126f * (p shr 16 and 0xFF) + .7152f * (p shr 8 and 0xFF) + .0722f * (p and 0xFF)) / 255f }
+            }
+            art.setPixels(pixels, 0, size, 0, 0, size, size)
+            val (bitmap, canvas) = base(size)
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+            // A dark glyph left on black is lifted toward white.
+            if (kept > 0 && keptLight / kept < .3f) paint.colorFilter = ColorMatrixColorFilter(ColorMatrix(floatArrayOf(
+                .4f, 0f, 0f, 0f, 150f, 0f, .4f, 0f, 0f, 150f, 0f, 0f, .4f, 0f, 150f, 0f, 0f, 0f, 1f, 0f)))
+            canvas.drawBitmap(art, 0f, 0f, paint)
+            art.recycle()
+            return bitmap
+        }
+        // Nothing opaque at the edge: the icon is already a shape on transparency, so it goes on black as it is.
+        val (bitmap, canvas) = base(size)
+        canvas.drawBitmap(art, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+        art.recycle()
         return bitmap
     }
 

@@ -140,6 +140,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Fold Duo: Open Beside. Opens the second app beside itself, then becomes the first app (SplitLaunchActivity). -->
+        <activity android:name=".SplitLaunchActivity" android:exported="false"
+            android:theme="@style/Theme.FoldDuo.Split"
+            android:taskAffinity="com.mccal.folio.split" android:excludeFromRecents="true"
+            android:resizeableActivity="true" android:launchMode="singleTask"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density" />
         <activity android:name=".FoldBridgeActivity" android:exported="false"
             android:theme="@style/Theme.Folio.FoldBridge"
             android:taskAffinity="com.mccal.folio.foldbridge" android:excludeFromRecents="true"

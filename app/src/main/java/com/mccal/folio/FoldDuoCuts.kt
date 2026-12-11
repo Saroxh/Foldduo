@@ -119,3 +119,6 @@ internal const val FOLDDUO_APP_LOCK = true
 
 /** Fold Duo: Photo Shuffle, a background that moves through photos you pick. */
 internal const val FOLDDUO_PHOTO_SHUFFLE = true
+
+/** Fold Duo: the side island shows a second activity at once, as a small circle under the first (like iPhone's split island). */
+internal const val FOLDDUO_ISLAND_SECOND = true

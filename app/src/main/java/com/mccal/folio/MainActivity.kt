@@ -959,28 +959,23 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Fold Duo: [first] opens, the gestures service splits the screen with it (as Android's own split-screen action does),
-     * and [second] opens in the other half. Without the gestures service, [second] is asked to open beside, which
-     * Android may show full screen instead.
+     * Fold Duo: [first] and [second] side by side. Android splits the screen only around an ordinary app window, so a
+     * plain stand-in of Fold Duo's opens [second] beside itself, then becomes [first] ([SplitLaunchActivity]). Apps from
+     * the work profile, and shortcuts, open as usual.
      */
-    private fun launchBeside(first: AppEntry, second: AppEntry) {
-        launchApp(first)
-        val handler = android.os.Handler(mainLooper)
-        handler.postDelayed({
-            val split = SystemShadeAccessibilityService.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
-            handler.postDelayed({ startAdjacent(second) }, if (split) OPEN_BESIDE_SPLIT_MS else 0L)
-        }, OPEN_BESIDE_FIRST_MS)
-    }
-
-    private fun startAdjacent(app: AppEntry) {
+    private fun launchBeside(first: AppEntry, second: AppEntry, firstUnlocked: Boolean = false) {
+        // The first app asks for its fingerprint too when it is locked.
+        if (FOLDDUO_APP_LOCK && !firstUnlocked && first.id in model.state.value.lockedApps) { unlockApp(first) { launchBeside(first, second, true) }; return }
         val own = android.os.Process.myUserHandle()
-        val user = getSystemService(UserManager::class.java).getUserForSerialNumber(app.userSerial)
-        if (user != own || app.shortcutId != null) { launchApp(app); return }
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
-        val from = SystemShadeAccessibilityService.serviceContext() ?: this
-        runCatching { from.startActivity(intent) }.onFailure { launchApp(app) }
-        RecentApps.record(this, app.id)
+        val users = getSystemService(UserManager::class.java)
+        val personal = listOf(first, second).all { users.getUserForSerialNumber(it.userSerial) == own && it.shortcutId == null }
+        if (!personal) { launchUnlocked(second, null); return }
+        RecentApps.record(this, first.id); RecentApps.record(this, second.id)
+        runCatching {
+            startActivity(Intent(this, SplitLaunchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(SplitLaunchActivity.EXTRA_FIRST, first.component).putExtra(SplitLaunchActivity.EXTRA_SECOND, second.component))
+            openedAppFromHome = true; homeZoomIn.intValue++
+        }.onFailure { launchUnlocked(second, null) }
     }
 
     /** Fold Duo: asks for the fingerprint (or the phone's PIN) to open a locked app, then [onUnlocked]. */
@@ -1231,10 +1226,8 @@ internal fun panelBackdropSnapshotWanted(blurPx: Float, pagesOpen: Boolean, sett
 internal const val HOME_ZOOM_OUT = 1.08f
 /** How long after coming back from an app Home waits before its upkeep: the return spring is about settled by then. */
 internal const val HOME_RETURN_SETTLE_MS = 550L
-/** Fold Duo: Open Beside's timing: how long the next tap pairs, the first app's moment to open, and the split's to settle. */
+/** Fold Duo: how long, after Open Beside, the next app tapped pairs with the first. */
 internal const val OPEN_BESIDE_WAIT_MS = 12_000L
-internal const val OPEN_BESIDE_FIRST_MS = 650L
-internal const val OPEN_BESIDE_SPLIT_MS = 750L
 
 /** Fold Duo: how much larger Home starts when the phone unlocks onto it, and the spring that settles it. */
 internal const val UNLOCK_ZOOM_FROM = 1.14f

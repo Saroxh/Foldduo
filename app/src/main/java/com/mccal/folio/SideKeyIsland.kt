@@ -12,6 +12,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -139,7 +142,79 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
     }) {
         Icon(androidx.compose.material.icons.Icons.Rounded.WifiTethering, null, tint = Color(0xFF34C759), modifier = Modifier.size(22.dp))
     }
+    // Fold Duo: two things at once, like iPhone's island splitting off a small circle. The main one shows above; the next
+    // one waiting (music under a trip, a timer, the screen being recorded, the hotspot) shows as a circle just below it.
+    if (FOLDDUO_ISLAND_SECOND) {
+        val media by IslandListenerService.media.collectAsStateWithLifecycle()
+        val timer by IslandListenerService.timer.collectAsStateWithLifecycle()
+        val second: SecondItem? = when {
+            transient -> null
+            activity != null -> when {
+                activity !is IslandActivity.Media && media != null -> SecondItem.Live(media!!)
+                activity !is IslandActivity.Timer && timer != null -> SecondItem.Live(timer!!)
+                recording -> SecondItem.Recording
+                hotspot -> SecondItem.Hotspot
+                else -> null
+            }
+            recording && hotspot -> SecondItem.Hotspot
+            else -> null
+        }
+        // Below whatever shows first: the island, or the recording pill.
+        val below = if (activity != null) ISLAND_HALF_DP else 48
+        var lastSecond by remember { mutableStateOf<SecondItem?>(null) }
+        if (second != null) SideEffect { lastSecond = second }
+        SecondBubble(second != null, centerY, below, reduceMotion, onClick = {
+            when (val item = second) {
+                is SecondItem.Live -> onOpen(item.activity)
+                SecondItem.Hotspot -> runCatching { context.startActivity(android.content.Intent("android.settings.TETHER_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                else -> Unit
+            }
+        }) {
+            when (val item = second ?: lastSecond) {
+                is SecondItem.Live -> {
+                    val live = item.activity
+                    val picture = (live as? IslandActivity.Media)?.art ?: (live as? IslandActivity.Navigation)?.maneuver ?: live.icon
+                    when {
+                        live is IslandActivity.Timer -> Icon(androidx.compose.material.icons.Icons.Rounded.Timer, live.title, tint = Color(0xFFFF9F0A), modifier = Modifier.size(20.dp))
+                        picture != null -> androidx.compose.foundation.Image(picture.asImageBitmap(), live.title,
+                            Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        else -> Icon(androidx.compose.material.icons.Icons.Rounded.MusicNote, live.title, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+                SecondItem.Recording -> Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFFF3B30)))
+                SecondItem.Hotspot -> Icon(androidx.compose.material.icons.Icons.Rounded.WifiTethering, null, tint = Color(0xFF34C759), modifier = Modifier.size(20.dp))
+                null -> Unit
+            }
+        }
+    }
 }
+
+/** Fold Duo: what the island's second circle holds. */
+private sealed interface SecondItem {
+    data class Live(val activity: IslandActivity) : SecondItem
+    data object Recording : SecondItem
+    data object Hotspot : SecondItem
+}
+
+/** Fold Duo: the island's second circle, at the edge just below the first, [belowDp] under the side key's center. */
+@Composable
+private fun SecondBubble(visible: Boolean, centerY: Int, belowDp: Int, reduceMotion: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    AnimatedVisibility(visible,
+        enter = if (reduceMotion) fadeIn() else fadeIn() + scaleIn(initialScale = .2f, transformOrigin = TransformOrigin(1f, .5f)),
+        exit = if (reduceMotion) fadeOut() else fadeOut() + scaleOut(targetScale = .2f, transformOrigin = TransformOrigin(1f, .5f))) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.align(Alignment.TopEnd).offset(y = with(density) { centerY.toDp() } + (belowDp + SECOND_GAP_DP).dp).padding(end = 6.dp)
+                .size(SECOND_SIZE_DP.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black).clickable(onClick = onClick),
+                contentAlignment = Alignment.Center) { content() }
+        }
+    }
+}
+
+/** Fold Duo: about half the height of the collapsed side island, the gap under it, and the second circle's size, in dp. */
+private const val ISLAND_HALF_DP = 40
+private const val SECOND_GAP_DP = 6
+private const val SECOND_SIZE_DP = 40
 
 /** Fold Duo: a small upright black pill at the side key, growing out of the edge like the island, holding [content] in a column. */
 @Composable
