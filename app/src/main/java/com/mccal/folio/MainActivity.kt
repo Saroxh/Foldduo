@@ -608,8 +608,6 @@ class MainActivity : ComponentActivity() {
                     ?.takeUnless { state.railActivities && state.verticalStatus && !overlayOpen }, state.islandEventsOff + "BLUETOOTH", idlePill = state.islandIdle) {
                     IslandListenerService.open(this@MainActivity, it)
                 }
-                // Fold Duo: car mode, over Home while the phone is connected to a car (CarModePage).
-                if (FOLDDUO_CAR_MODE && state.carMode && !standByShowing.value) CarModePage(state.apps) { launchApp(it) }
                 // Fold Duo: the island by the side key, only while a live activity runs (SideKeyIsland).
                 if (FOLDDUO_SIDE_ISLAND && state.island && !standByShowing.value && !overlayOpen) SideKeyIsland(
                     IslandListenerService.activity.collectAsStateWithLifecycle().value

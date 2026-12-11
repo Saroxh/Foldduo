@@ -73,7 +73,6 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 
 ### Phone
 
-- **Car mode:** connected to a car's Bluetooth, Home shows big buttons for maps, music, phone and messages.
 - **Android's own shade:** a swipe down opens Android's notifications and Quick Settings.
 - **Updates inside the app:** Settings › General › Software Update installs new Fold Duo releases.
 
