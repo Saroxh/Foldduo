@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
     /** Fold Duo: the icon the last app was opened from, and the put-away into it playing now (ReturnToIconOverlay). */
     private var returnTarget: ReturnTarget? = null
     private val returnToIcon = androidx.compose.runtime.mutableStateOf<ReturnTarget?>(null)
+    private var pendingReturn: ReturnTarget? = null
+    private fun playReturn() { pendingReturn?.let { returnToIcon.value = it }; pendingReturn = null }
     private var resumedBefore = false
     private val searchRequests = mutableIntStateOf(0)
     /** Opened from Android Settings (Home app gear / "Additional settings in the app"). */
@@ -687,6 +689,7 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
     override fun onPause() {
+        pendingReturn = null
         super.onPause()
         FolioForeground.pausedAt = android.os.SystemClock.uptimeMillis()
         FolioForeground.visible.value = false
@@ -710,9 +713,11 @@ class MainActivity : ComponentActivity() {
         val zoomBack = openedAppFromHome || homeZoom.value != 1f
         if (zoomBack) homeZoomBack.intValue++
         // Fold Duo: back from an app opened from an icon: it goes away into that icon (ReturnToIconOverlay).
-        if (FOLDDUO_RETURN_TO_ICON && openedAppFromHome && returnTargetValid(returnTarget, window.decorView.width, window.decorView.height, android.os.SystemClock.uptimeMillis()))
-            returnToIcon.value = returnTarget
+        // It waits for Home's window to get focus, once Android's own close is over; before that the card would play unseen.
+        pendingReturn = returnTarget.takeIf { FOLDDUO_RETURN_TO_ICON && openedAppFromHome &&
+            returnTargetValid(it, window.decorView.width, window.decorView.height, android.os.SystemClock.uptimeMillis()) }
         returnTarget = null
+        if (pendingReturn != null) window.decorView.postDelayed({ if (hasWindowFocus()) playReturn() }, RETURN_FOCUS_FALLBACK_MS)
         val returningFromApp = zoomBack || backAfterStop
         openedAppFromHome = false
         FolioForeground.visible.value = true
@@ -851,6 +856,7 @@ class MainActivity : ComponentActivity() {
         LiveDiscover.setExternalResultPending(this, "main", "shade-service-setup", false)
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (hasFocus) playReturn()
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) setStatusMode(sideBarStatusNow())
     }
@@ -1080,7 +1086,10 @@ class MainActivity : ComponentActivity() {
             else launcherApps.startMainActivity(app.component, user, screenBounds(bounds), launchOptions(bounds))
             openedAppFromHome = true; homeZoomIn.intValue++
             // Fold Duo: remember the icon, so coming back puts the app away into it; not from an open folder, which closes meanwhile.
-            returnTarget = bounds?.takeIf { FOLDDUO_RETURN_TO_ICON && !it.isEmpty && FolderBlur.level(this) <= 0f && !LauncherPages.anyOpen() && !spotlightVisible.value }
+            // From an open folder, the app goes back into the folder's icon on Home, as on iPhone.
+            val fromFolder = FolderBlur.level(this) > 0f
+            val into = if (fromFolder) model.state.value.folders.firstOrNull { app.id in it.appIds }?.let { IconBounds.of(it.id) } else bounds
+            returnTarget = into?.takeIf { FOLDDUO_RETURN_TO_ICON && !it.isEmpty && !LauncherPages.anyOpen() && !spotlightVisible.value }
                 ?.let { ReturnTarget(android.graphics.Rect(it), app.icon, window.decorView.width, window.decorView.height, android.os.SystemClock.uptimeMillis()) }
         } catch (_: Exception) { IslandEvents.notice(this, getString(R.string.app_is_unavailable, app.label), app.icon); model.refresh() }
     }

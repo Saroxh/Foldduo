@@ -80,3 +80,6 @@ private fun averageColor(bitmap: Bitmap): Color {
     if (n == 0) return Color(0xFF2C2C2E)
     return Color((r / n * .85f).toInt(), (g / n * .85f).toInt(), (b / n * .85f).toInt())
 }
+
+/** If Home already has focus when it resumes (no focus change comes), the put-away starts after this long. */
+internal const val RETURN_FOCUS_FALLBACK_MS = 350L

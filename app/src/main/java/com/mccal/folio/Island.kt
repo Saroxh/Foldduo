@@ -406,6 +406,8 @@ class IslandListenerService : NotificationListenerService() {
         // Media sessions, calls and timers have their own island; a download or upload is not a trip.
         if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || CallControls.isCall(n) || n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)) return false
         if (n.category == Notification.CATEGORY_TRANSPORT || n.category == Notification.CATEGORY_PROGRESS) return false
+        // Fold Duo: a Clock app's timer or stopwatch may be a Live Update too; it is a timer, not a trip.
+        if (sbn.packageName in CLOCK_APPS) return false
         if (sbn.packageName in TRIP_APPS && n.extras.getCharSequence(Notification.EXTRA_TITLE) != null) return true
         // Android 16 Live Updates (Notification.FLAG_PROMOTED_ONGOING).
         return n.flags and FLAG_PROMOTED_ONGOING != 0 && n.extras.getCharSequence(Notification.EXTRA_TITLE) != null
@@ -459,22 +461,79 @@ class IslandListenerService : NotificationListenerService() {
     }
 
     private fun currentTimer(): IslandActivity.Timer? {
-        val sbn = runCatching { activeNotifications }.getOrNull().orEmpty()
-            .filter { it.isOngoing && it.packageName != packageName && it.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && !CallControls.isCall(it.notification) }
-            .maxByOrNull { it.postTime } ?: return null
+        val all = runCatching { activeNotifications }.getOrNull().orEmpty().filter { it.isOngoing && it.packageName != packageName }
+        val sbn = all.filter { it.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && !CallControls.isCall(it.notification) }
+            .maxByOrNull { it.postTime }
+            // Fold Duo: Samsung's Clock draws its timer in its own layout, without Android's chronometer flag.
+            ?: return all.filter { it.packageName in CLOCK_APPS && !it.notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) }
+                .maxByOrNull { it.postTime }?.let { pausedTimer(it) }
         val n = sbn.notification
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: appLabel(sbn.packageName)
         return IslandActivity.Timer(sbn.packageName, title, appIcon(sbn.packageName),
             n.`when`, n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN), sbn.key, actions = islandActions(n))
     }
 
-    /** Fold Duo: a Clock app's paused timer or stopwatch: not counting, its time shown as the notification's text. */
+    /**
+     * Fold Duo: a Clock app's timer or stopwatch without Android's chronometer flag. Samsung's Clock draws its time in a
+     * layout of its own, so the time is read from that layout (its ticking chronometer, or the time it shows); its buttons
+     * tell running (Pause) from paused (Resume).
+     */
     private fun pausedTimer(sbn: StatusBarNotification): IslandActivity.Timer {
         val n = sbn.notification
-        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: appLabel(sbn.packageName)
-        val text = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }
-        return IslandActivity.Timer(sbn.packageName, title, appIcon(sbn.packageName), n.`when`, false, sbn.key,
-            actions = islandActions(n), paused = true, text = text ?: title)
+        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.takeIf { it.isNotBlank() } ?: appLabel(sbn.packageName)
+        val actions = islandActions(n)
+        val kinds = actions.map { timerActionKind(it.label) }
+        val layout = runCatching { clockLayout(sbn) }.getOrNull()
+        // The time as the layout draws it, large; else a title that is only a time ("24:58").
+        val shownTime = layout?.text ?: n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()?.takeIf { timerClock(it) == it }
+        // Its name ("Pomodoro / 15:51" gives Pomodoro), else the title.
+        val label = n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.replace(Regex("""\d{1,2}:\d{2}(?::\d{2})?"""), "")
+            ?.trim(' ', '/', '·', '-', '•')?.takeIf { it.isNotBlank() } ?: title
+        val running = when {
+            TimerActionKind.PAUSE in kinds -> true
+            TimerActionKind.RESUME in kinds -> false
+            else -> layout?.chronometer != null
+        }
+        if (running) {
+            val now = System.currentTimeMillis()
+            layout?.chronometer?.let { (base, down) -> return IslandActivity.Timer(sbn.packageName, label, appIcon(sbn.packageName), base, down, sbn.key, actions = actions) }
+            val stopwatch = TimerActionKind.LAP in kinds
+            clockMillis(shownTime)?.let { ms ->
+                return IslandActivity.Timer(sbn.packageName, label, appIcon(sbn.packageName), if (stopwatch) now - ms else now + ms, !stopwatch, sbn.key, actions = actions)
+            }
+            if (n.`when` > now + 1000) return IslandActivity.Timer(sbn.packageName, label, appIcon(sbn.packageName), n.`when`, true, sbn.key, actions = actions)
+        }
+        return IslandActivity.Timer(sbn.packageName, label, appIcon(sbn.packageName), n.`when`, false, sbn.key,
+            actions = actions, paused = true, text = shownTime ?: label)
+    }
+
+    /** What a notification's own layout shows: a ticking chronometer (as a wall-clock base, counting down) or a time as text. */
+    private class ClockLayout(val chronometer: Pair<Long, Boolean>?, val text: String?)
+
+    private fun clockLayout(sbn: StatusBarNotification): ClockLayout? {
+        val n = sbn.notification
+        @Suppress("DEPRECATION")
+        val views = listOfNotNull(n.contentView, n.bigContentView, n.headsUpContentView).ifEmpty { return null }
+        val context = runCatching { createPackageContext(sbn.packageName, Context.CONTEXT_RESTRICTED) }.getOrDefault(this)
+        var chronometer: Pair<Long, Boolean>? = null
+        var text: String? = null
+        var textSize = 0f
+        for (rv in views) {
+            val root = runCatching { rv.apply(context, android.widget.FrameLayout(context)) }.getOrNull() ?: continue
+            fun walk(v: android.view.View) {
+                when (v) {
+                    is android.widget.Chronometer -> if (chronometer == null) chronometer =
+                        (System.currentTimeMillis() - (android.os.SystemClock.elapsedRealtime() - v.base)) to v.isCountDown
+                    // The largest time shown is the timer's; a smaller one beside it is when it rings.
+                    is android.widget.TextView -> if (v.visibility == android.view.View.VISIBLE && v.textSize > textSize)
+                        timerClock(v.text?.toString())?.let { text = it; textSize = v.textSize }
+                    is android.view.ViewGroup -> for (i in 0 until v.childCount) walk(v.getChildAt(i))
+                }
+            }
+            walk(root)
+            if (chronometer != null) break
+        }
+        return ClockLayout(chronometer, text)
     }
 
     /** Fold Duo: a notification's buttons, for the island to offer (a timer's pause, resume, cancel…). */
@@ -735,4 +794,8 @@ data class IslandButton(val label: String, val intent: android.app.PendingIntent
 private val CLOCK_APPS = setOf("com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock")
 
 /** Fold Duo: the clock time in a paused timer's text ("04:32" out of "Paused · 04:32"), for the slim island. */
+/** "24:58" or "1:02:03" as milliseconds. */
+internal fun clockMillis(clock: String?): Long? = clock?.split(":")?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size in 2..3 }
+    ?.fold(0L) { acc, part -> acc * 60 + part }?.times(1000)
+
 internal fun timerClock(text: String?): String? = text?.let { Regex("""\d{1,2}:\d{2}(?::\d{2})?""").find(it)?.value }
