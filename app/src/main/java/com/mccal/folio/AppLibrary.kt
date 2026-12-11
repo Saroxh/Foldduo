@@ -280,7 +280,7 @@ internal fun AppLibrary(
     fun androidx.compose.foundation.lazy.LazyListScope.azItems() {
         // Fold Duo: no search typed, the drawer's grid of icons with their names, A to Z, as Android's app list.
         if (drawer && query.isBlank()) {
-            val columns = (libraryWidth.value / DRAWER_CELL_DP).toInt().coerceIn(4, 8)
+            val columns = drawerColumns(libraryWidth)
             val sectioned = if (FOLDDUO_DRAWER_CATEGORIES && drawerGroups.isNotEmpty()) drawerGroups
                 else listOf(null to groups.values.flatten())
             sectioned.forEach { (category, apps) ->
@@ -434,6 +434,19 @@ internal fun AppLibrary(
                         // A to Z on a tap in the empty field is a list of its own, new each time it shows: it opens at its top however far
                         // the tiles were scrolled (sharing their place, it opened that far down), and the tiles keep theirs for Cancel.
                         if (indexed) IndexedList(if (tappedAz) rememberLazyListState() else listState, sections, sectionStarts(lead), ink, Modifier.fillMaxSize().testTag("all-apps-list"), content)
+                        // Fold Duo: the drawer by category gets an index of category icons on its right edge (FOLDDUO_DRAWER_INDEX).
+                        else if (FOLDDUO_DRAWER_INDEX && drawer && query.isBlank() && drawerGroups.size > 1) Box(Modifier.fillMaxSize()) {
+                            LazyColumn(Modifier.fillMaxSize().padding(end = DRAWER_INDEX_DP.dp).edgeFade(listState, LIBRARY_FADE_DP.dp, fadeTop = false).topEdgeBlur(listState, LIBRARY_FADE_DP.dp).testTag("all-apps-list"),
+                                state = listState, contentPadding = PaddingValues(bottom = LIBRARY_BOTTOM_DP.dp)) { content() }
+                            val columns = drawerColumns(libraryWidth)
+                            // Where each category's name sits in the list: after the rows above it, its name and its rows of icons.
+                            val starts = remember(drawerGroups, columns, lead) {
+                                drawerGroups.runningFold(lead) { at, (_, apps) -> at + 1 + (apps.size + columns - 1) / columns }.dropLast(1)
+                            }
+                            DrawerCategoryIndex(drawerGroups.map { it.first }, ink, Modifier.align(Alignment.CenterEnd)) { i ->
+                                starts.getOrNull(i)?.let { listState.requestScrollToItem(it) }
+                            }
+                        }
                         else LazyColumn(Modifier.fillMaxSize().edgeFade(listState, LIBRARY_FADE_DP.dp, fadeTop = false).topEdgeBlur(listState, LIBRARY_FADE_DP.dp).testTag("all-apps-list"), state = listState,
                             contentPadding = PaddingValues(bottom = LIBRARY_BOTTOM_DP.dp)) { content() }
                     }
@@ -714,3 +727,54 @@ private fun WebSearchRow(query: String, engine: String, folioChips: Boolean, ink
 @Composable
 internal fun profileName(app: AppEntry): String =
     if (app.kind == ProfileKind.CLONE) stringResource(R.string.profile_dual) else app.profileLabel
+
+/** Fold Duo: how many icons a row of the drawer holds at [width] (less the category index beside it). */
+private fun drawerColumns(width: androidx.compose.ui.unit.Dp): Int =
+    ((width.value - if (FOLDDUO_DRAWER_INDEX) DRAWER_INDEX_DP else 0) / DRAWER_CELL_DP).toInt().coerceIn(4, 8)
+
+/** Fold Duo: the width the drawer's category index keeps on the right. */
+private const val DRAWER_INDEX_DP = 28
+
+/** Fold Duo: an icon for each category, for the drawer's index. */
+private fun categoryIcon(category: LibraryCategory): androidx.compose.ui.graphics.vector.ImageVector = when (category) {
+    LibraryCategory.SUGGESTIONS -> Icons.Rounded.AutoAwesome
+    LibraryCategory.RECENTLY_ADDED -> Icons.Rounded.NewReleases
+    LibraryCategory.HIDDEN -> Icons.Rounded.VisibilityOff
+    LibraryCategory.SOCIAL -> Icons.Rounded.Forum
+    LibraryCategory.PRODUCTIVITY -> Icons.Rounded.Work
+    LibraryCategory.CREATIVITY -> Icons.Rounded.PhotoCamera
+    LibraryCategory.ENTERTAINMENT -> Icons.Rounded.Movie
+    LibraryCategory.GAMES -> Icons.Rounded.SportsEsports
+    LibraryCategory.INFO -> Icons.Rounded.MenuBook
+    LibraryCategory.TRAVEL -> Icons.Rounded.Map
+    LibraryCategory.SHOPPING -> Icons.Rounded.ShoppingBag
+    LibraryCategory.UTILITIES -> Icons.Rounded.Build
+    LibraryCategory.OTHER -> Icons.Rounded.MoreHoriz
+}
+
+/**
+ * Fold Duo: the drawer's category index, like the letter index of iOS's lists: one small icon per category down the right
+ * edge. A tap, or a slide along it, jumps to that category, with a tick at each new one.
+ */
+@Composable
+private fun DrawerCategoryIndex(categories: List<LibraryCategory>, ink: Color, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var picked by remember { mutableIntStateOf(-1) }
+    var height by remember { mutableIntStateOf(1) }
+    fun pickAt(y: Float) {
+        val i = (y / height * categories.size).toInt().coerceIn(0, categories.lastIndex)
+        if (i != picked) { picked = i; haptic.perform(FolioHaptic.Step); onPick(i) }
+    }
+    Column(modifier.width(DRAWER_INDEX_DP.dp).onSizeChanged { height = it.height.coerceAtLeast(1) }
+        .pointerInput(categories) {
+            detectVerticalDragGestures(onDragStart = { pickAt(it.y) }, onDragEnd = { picked = -1 }, onDragCancel = { picked = -1 }) { change, _ -> pickAt(change.position.y) }
+        }
+        .pointerInput(categories) { detectTapGestures { pickAt(it.y); picked = -1 } }
+        .testTag("drawer-category-index"),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        categories.forEachIndexed { i, category ->
+            Icon(categoryIcon(category), stringResource(category.title), tint = if (i == picked) ink else ink.copy(alpha = .55f),
+                modifier = Modifier.size(if (i == picked) 20.dp else 16.dp))
+        }
+    }
+}

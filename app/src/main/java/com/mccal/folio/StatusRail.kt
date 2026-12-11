@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.format.DateTimeFormatter
 
 /** How the side-rail status capsule looks. Saved with the launcher state. */
@@ -338,6 +340,8 @@ fun StatusRail(
                 if (!compact && style.showDate) Text(now.format(dateFormatter), color = ink.copy(alpha = if (onLight) .85f else .7f), fontSize = detailSize,
                     lineHeight = if (tight) detailSize * 1.1f else androidx.compose.ui.unit.TextUnit.Unspecified,
                     fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
+                // Fold Duo: the weather under the time, like an iPhone Duo status (FOLDDUO_RAIL_WEATHER): its icon and the temperature.
+                if (FOLDDUO_RAIL_WEATHER && !compact) RailWeather(ink, detailSize)
                 when (style.glyph) {
                     StatusGlyph.RINGS -> Box(Modifier.padding(top = FolioSpace.HAIR.dp).size(visualSize), contentAlignment = Alignment.Center) {
                         val colorful = style.colorfulBattery
@@ -790,3 +794,26 @@ private fun rememberRingMotion(charging: Boolean, level: Int?, still: Boolean): 
     return RingMotion(breath, drift)
 }
 
+
+/**
+ * Fold Duo: the weather on the Side Bar, from the same forecast as the Weather widget, kept fresh while Home shows. Nothing
+ * shows without location access or with a forecast more than three hours old.
+ */
+@Composable
+private fun RailWeather(ink: Color, size: androidx.compose.ui.unit.TextUnit) {
+    val context = LocalContext.current
+    remember(context) { WeatherRepository.restore(context); true }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) { WeatherRepository.refresh(context); delay(30 * 60_000L) } }
+    }
+    val cache by WeatherRepository.answer.collectAsStateWithLifecycle()
+    val tick by rememberMinuteTick()
+    val weather = remember(cache, tick) { cache?.weather?.takeIf { System.currentTimeMillis() - it.fetchedAt < 3 * 60 * 60_000L } } ?: return
+    val condition = weatherCondition(weather.code, weather.isDay)
+    Row(Modifier.testTag("status-weather"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        Icon(condition.icon, stringResource(condition.label), tint = ink, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(2.dp))
+        Text("${weather.temperature}°", color = ink, fontSize = size, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+    }
+}

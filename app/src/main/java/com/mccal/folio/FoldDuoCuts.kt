@@ -122,3 +122,9 @@ internal const val FOLDDUO_PHOTO_SHUFFLE = true
 
 /** Fold Duo: the side island shows a second activity at once, as a small circle under the first (like iPhone's split island). */
 internal const val FOLDDUO_ISLAND_SECOND = true
+
+/** Fold Duo: an index of category icons down the app drawer's right edge. */
+internal const val FOLDDUO_DRAWER_INDEX = true
+
+/** Fold Duo: the Side Bar's status shows the weather under the time. */
+internal const val FOLDDUO_RAIL_WEATHER = true
