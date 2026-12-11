@@ -411,6 +411,9 @@ class MainActivity : ComponentActivity() {
             val reduceMotion = reduceMotionState.value || state.reduceMotion || PowerLook.stills(savedState, powerFlagsOn)
             // While Duo Fold Live's animation is on, Folio's own fold effect and stay-awake helper step aside (DuoFoldLiveLink).
             val duoFoldLive by DuoFoldLiveLink.rememberActive()
+            // Fold Duo: Night Home. A Focus with Dark Appearance on (Sleep, by default) turns Home's icons Dark while it is on.
+            val nightDark = FOLDDUO_NIGHT_HOME && state.focusModes.firstOrNull { it.id == state.activeFocus }?.darkTheme == true
+            val iconStyle = if (nightDark && state.iconStyle != IconStyle.CLEAR) IconStyle.DARK else state.iconStyle
             val followsWallpaper = state.iconTintFromWallpaper || state.accentFromWallpaper
             val wallpaperTint = if (followsWallpaper) wallpaperIconTint(wallpaperTone) else null
             // Fold Duo: while the wallpaper's colors are still being read (a start, a fold), its last tint stands in rather
@@ -418,9 +421,9 @@ class MainActivity : ComponentActivity() {
             val iconTint = if (followsWallpaper) (wallpaperTint ?: model.lastIconTint())?.toLong()?.and(0xFFFFFFFFL) ?: state.iconTint else state.iconTint
             // Fold Duo: Dark and Tinted icons are drawn once as they load, iOS 18 style (IconAppearance), from this look; never
             // from a wallpaper whose colors aren't known yet.
-            androidx.compose.runtime.LaunchedEffect(state.iconStyle, iconTint, state.iconDarkAuto, followsWallpaper && wallpaperTint == null) {
+            androidx.compose.runtime.LaunchedEffect(iconStyle, iconTint, state.iconDarkAuto, followsWallpaper && wallpaperTint == null) {
                 if (followsWallpaper && wallpaperTint == null) return@LaunchedEffect
-                model.applyIconAppearance(state.iconStyle, iconTint.toInt(), state.iconDarkAuto)
+                model.applyIconAppearance(iconStyle, iconTint.toInt(), state.iconDarkAuto && !nightDark)
             }
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalWallpaperTone provides wallpaperTone,
@@ -450,11 +453,13 @@ class MainActivity : ComponentActivity() {
                     // Taking the lock off asks for the fingerprint too, as iOS does.
                     if (locked) model.setAppLocked(app.id, true) else unlockApp(app) { model.setAppLocked(app.id, false) }
                 } else null),
+                LocalAppPairing provides (if (FOLDDUO_APP_PAIRS) AppPairingAccess(start = { app -> startPairing(app) },
+                    remove = { app -> model.removeAppPair(app.id) }) else null),
                 LocalOpenBeside provides (if (FOLDDUO_OPEN_BESIDE) ({ app: AppEntry -> startBeside(app) }) else null),
-                LocalTintedLook provides (if (FOLDDUO_TINTED_WIDGETS && state.iconStyle == IconStyle.TINTED && IconAppearance.bakes(IconStyle.TINTED))
+                LocalTintedLook provides (if (FOLDDUO_TINTED_WIDGETS && iconStyle == IconStyle.TINTED && IconAppearance.bakes(IconStyle.TINTED))
                     androidx.compose.ui.graphics.Color(iconTint) else null),
                 LocalFoldDuoAccent provides (if (state.accentFromWallpaper) wallpaperIconTint(wallpaperTone)?.let { androidx.compose.ui.graphics.Color(it) } else null),
-                LocalIconLook provides IconLook(state.iconStyle, androidx.compose.ui.graphics.Color(iconTint), state.iconShape, state.iconPack, privateBadgeStyle(state.badgeStyle, privateView), state.badgeColor, state.liveIcons, state.liveIconLook, state.badgeLook, state.badgeSize),
+                LocalIconLook provides IconLook(iconStyle, androidx.compose.ui.graphics.Color(iconTint), state.iconShape, state.iconPack, privateBadgeStyle(state.badgeStyle, privateView), state.badgeColor, state.liveIcons, state.liveIconLook, state.badgeLook, state.badgeSize),
                 LocalFocusLock provides FocusPages.lock(savedState),
                 LocalAppIconStyles provides state.appIconStyles,
                 LocalIconsAreDark provides iconsAreDark,
@@ -597,6 +602,8 @@ class MainActivity : ComponentActivity() {
                     ?.takeUnless { state.railActivities && state.verticalStatus && !overlayOpen }, state.islandEventsOff + "BLUETOOTH", idlePill = state.islandIdle) {
                     IslandListenerService.open(this@MainActivity, it)
                 }
+                // Fold Duo: car mode, over Home while the phone is connected to a car (CarModePage).
+                if (FOLDDUO_CAR_MODE && state.carMode && !standByShowing.value) CarModePage(state.apps) { launchApp(it) }
                 // Fold Duo: the island by the side key, only while a live activity runs (SideKeyIsland).
                 if (FOLDDUO_SIDE_ISLAND && state.island && !standByShowing.value && !overlayOpen) SideKeyIsland(
                     IslandListenerService.activity.collectAsStateWithLifecycle().value
@@ -1005,7 +1012,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Fold Duo: the app waiting for its partner after Create Pair, and until when the next app tapped joins it. */
+    private var pairPending: AppEntry? = null
+    private var pairUntil = 0L
+
+    /** Fold Duo: Create Pair. The next app you tap makes an app pair with [app], which goes on Home. */
+    internal fun startPairing(app: AppEntry) {
+        pairPending = app; pairUntil = android.os.SystemClock.uptimeMillis() + OPEN_BESIDE_WAIT_MS
+        besidePending = null
+        IslandEvents.notice(this, getString(R.string.app_pair_pick, app.label), app.icon)
+    }
+
     private fun launchApp(app: AppEntry, bounds: android.graphics.Rect? = null) {
+        // Fold Duo: the app tapped after Create Pair makes the pair instead of opening.
+        val pairWith = pairPending?.takeIf { android.os.SystemClock.uptimeMillis() < pairUntil && it.id != app.id && !app.isPair }
+        pairPending = null
+        if (pairWith != null) {
+            model.addAppPair(pairWith.id, app.id)
+            IslandEvents.notice(this, getString(R.string.app_pair_made, pairWith.label, app.label), app.icon)
+            return
+        }
+        // Fold Duo: an app pair opens its two apps side by side.
+        if (app.isPair) {
+            val (a, b) = AppPairs.parts(app.id) ?: return
+            val apps = model.state.value.apps
+            val first = apps.firstOrNull { it.id == a }; val second = apps.firstOrNull { it.id == b }
+            if (first == null || second == null) { IslandEvents.notice(this, getString(R.string.app_is_unavailable, app.label), app.icon); return }
+            if (FOLDDUO_APP_LOCK && second.id in model.state.value.lockedApps) unlockApp(second) { launchBeside(first, second) }
+            else launchBeside(first, second)
+            return
+        }
         // Fold Duo: a locked app opens after the fingerprint (FOLDDUO_APP_LOCK).
         if (FOLDDUO_APP_LOCK && app.id in model.state.value.lockedApps) { unlockApp(app) { launchUnlocked(app, bounds) }; return }
         launchUnlocked(app, bounds)

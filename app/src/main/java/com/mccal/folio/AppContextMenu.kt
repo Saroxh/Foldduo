@@ -279,7 +279,13 @@ internal fun AppContextMenu(
                     else MenuDivider()
                 }
                 // Fold Duo: Require Fingerprint, like iOS 18's Require Face ID.
-                LocalAppLock.current?.takeIf { !app.isShortcut }?.let { lock ->
+                // Fold Duo: an app pair's own row: delete it.
+                val pairing = LocalAppPairing.current
+                if (pairing != null && app.isPair) {
+                    MenuRow(stringResource(R.string.app_pair_delete), Icons.Rounded.LinkOff, destructive = true, tag = "menu-pair-delete") { onDismiss(); pairing.remove(app) }
+                    MenuDivider()
+                }
+                LocalAppLock.current?.takeIf { !app.isShortcut && !app.isPair }?.let { lock ->
                     val locked = app.id in lock.locked
                     MenuRow(stringResource(if (locked) R.string.unlock_app else R.string.lock_app), if (locked) Icons.Rounded.LockOpen else Icons.Rounded.Fingerprint,
                         tag = "menu-lock-app") { onDismiss(); lock.set(app, !locked) }
@@ -287,9 +293,14 @@ internal fun AppContextMenu(
                 }
                 // Fold Duo: Open Beside, on the unfolded screen (or a slab phone): the next app tapped opens beside this one.
                 val beside = LocalOpenBeside.current
-                if (beside != null && !app.isShortcut && (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 || FOLDDUO_SLAB)) {
+                if (beside != null && !app.isShortcut && !app.isPair && (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 || FOLDDUO_SLAB)) {
                     MenuRow(stringResource(R.string.open_beside), Icons.Rounded.VerticalSplit, tag = "menu-open-beside") { onDismiss(); beside(app) }
                     MenuDivider()
+                    // Fold Duo: Create Pair: this app and the next one tapped become one icon that opens both side by side.
+                    if (pairing != null) {
+                        MenuRow(stringResource(R.string.app_pair_create), Icons.Rounded.Link, tag = "menu-pair-create") { onDismiss(); pairing.start(app) }
+                        MenuDivider()
+                    }
                 }
                 openPanel?.let { open ->
                     MenuRow(stringResource(R.string.app_panel), Icons.Rounded.ViewAgenda, tag = "menu-app-panel") { onDismiss(); open(app) }

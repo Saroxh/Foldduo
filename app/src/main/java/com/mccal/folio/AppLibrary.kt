@@ -209,10 +209,17 @@ internal fun AppLibrary(
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val pm = context.packageManager
             val collator = java.text.Collator.getInstance()
-            visibleApps.groupBy { LibraryCategory.of(pm, (it.iconFrom ?: it).component.packageName) }
+            val byCategory = visibleApps.groupBy { LibraryCategory.of(pm, (it.iconFrom ?: it).component.packageName) }
                 .mapValues { (_, apps) -> apps.sortedWith(compareBy(collator) { it.label }) }
                 .entries.sortedWith(compareBy({ it.key == LibraryCategory.OTHER }, { -it.value.size }))
                 .map { it.key to it.value }
+            // Fold Duo: Recently Added first, like iOS's App Library: the newest apps installed in the last month, one row.
+            val now = System.currentTimeMillis()
+            val recent = if (!FOLDDUO_DRAWER_RECENT) emptyList() else visibleApps.filter { !it.isShortcut && !it.isPair && !it.isWork }
+                .mapNotNull { app -> runCatching { pm.getPackageInfo(app.packageName, 0).firstInstallTime }.getOrNull()?.let { app to it } }
+                .filter { (_, at) -> now - at in 0..RECENT_APPS_DAYS * 24 * 60 * 60_000L }
+                .sortedByDescending { it.second }.take(RECENT_APPS_SHOWN).map { it.first }
+            (if (recent.isNotEmpty()) listOf(LibraryCategory.RECENTLY_ADDED to recent) else emptyList()) + byCategory
         }
     }
     val groups = remember(visibleApps) {
@@ -288,7 +295,7 @@ internal fun AppLibrary(
                 Text(stringResource(category.title), Modifier.fillMaxWidth().padding(top = FolioSpace.SMALL.dp, bottom = FolioSpace.COMPACT.dp),
                     color = ink, fontWeight = FontWeight.Bold, fontSize = FolioType.CALLOUT.sp, maxLines = 1)
             }
-            items(apps.chunked(columns), key = { "drawer-" + it.first().id }) { cells ->
+            items(apps.chunked(columns), key = { "drawer-" + (category?.name ?: "") + "-" + it.first().id }) { cells ->
                 Row(Modifier.fillMaxWidth().padding(bottom = FolioSpace.MEDIUM.dp)) {
                     cells.forEach { app -> Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                         DrawerAppTile(app, drag, page, ink, appOptionsLabel, onLaunchFrom, onActions) } }
@@ -778,3 +785,7 @@ private fun DrawerCategoryIndex(categories: List<LibraryCategory>, ink: Color, m
         }
     }
 }
+
+/** Fold Duo: how far back Recently Added looks, and how many it shows (one row). */
+private const val RECENT_APPS_DAYS = 30L
+private const val RECENT_APPS_SHOWN = 4

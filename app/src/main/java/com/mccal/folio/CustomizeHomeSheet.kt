@@ -122,6 +122,17 @@ internal fun IconTintSwatches(fromWallpaper: Boolean, tint: Long, onWallpaper: (
                 Icon(Icons.Rounded.Wallpaper, null, tint = Color.Black.copy(alpha = .6f), modifier = Modifier.size(18.dp))
             }
         }
+        // Fold Duo: the wallpaper's other main colors too, as fixed choices, so the one that suits can be picked (like iOS).
+        if (FOLDDUO_WALLPAPER_SWATCHES) wallpaperSwatches(tone).forEach { c ->
+            Box(Modifier.size(FolioTouch.MIN.dp).clip(CircleShape)
+                .clickable(role = Role.RadioButton) { onColor(c) }
+                .description(R.string.wallpaper_color).semantics { selected = !fromWallpaper && tint == c },
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Color(c))
+                    .then(if (!fromWallpaper && tint == c) Modifier.border(3.dp, ring, CircleShape) else Modifier)
+                    .border(if (!fromWallpaper && tint == c) 0.dp else 1.dp, Color.White.copy(alpha = .5f), CircleShape))
+            }
+        }
         listOf(FolioColors.Value.Warning to R.string.tint_amber, FolioColors.Value.RedSoft to R.string.tint_red, FolioColors.Value.TintPink to R.string.tint_pink, FolioColors.Value.TintPurple to R.string.tint_purple,
             FolioColors.Value.TintBlue to R.string.tint_blue, FolioColors.Value.TintTeal to R.string.tint_teal, FolioColors.Value.TintGreen to R.string.tint_green, FolioColors.Value.TintGray to R.string.tint_gray).forEach { (c, colorName) ->
             Box(Modifier.size(FolioTouch.MIN.dp).clip(CircleShape)
@@ -133,4 +144,21 @@ internal fun IconTintSwatches(fromWallpaper: Boolean, tint: Long, onWallpaper: (
             }
         }
     }
+}
+
+/**
+ * Fold Duo: the wallpaper's main colors (Android's primary, secondary and tertiary for it), each made vivid enough to tint
+ * icons with, without the ones too close to another; as tint values (ARGB in a Long).
+ */
+internal fun wallpaperSwatches(tone: WallpaperTone): List<Long> {
+    val picked = mutableListOf<Int>()
+    listOfNotNull(tone.primary, tone.secondary, tone.tertiary).map(::vividTint).forEach { c ->
+        val near = picked.any { p ->
+            val a = FloatArray(3).also { android.graphics.Color.colorToHSV(p, it) }; val b = FloatArray(3).also { android.graphics.Color.colorToHSV(c, it) }
+            val hue = kotlin.math.abs(a[0] - b[0]).let { minOf(it, 360f - it) }
+            hue < 18f && kotlin.math.abs(a[1] - b[1]) < .2f
+        }
+        if (!near) picked += c
+    }
+    return picked.map { it.toLong() and 0xFFFFFFFFL }
 }

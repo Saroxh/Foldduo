@@ -250,3 +250,7 @@ internal fun tintedWidgetEffect(tint: androidx.compose.ui.graphics.Color): andro
     val matrix = android.graphics.ColorMatrix(row(dark.red, light.red) + row(dark.green, light.green) + row(dark.blue, light.blue) + floatArrayOf(0f, 0f, 0f, 1f, 0f))
     return android.graphics.RenderEffect.createColorFilterEffect(android.graphics.ColorMatrixColorFilter(matrix)).asComposeRenderEffect()
 }
+
+/** Fold Duo: Create Pair and Delete Pair, for an app's menu (provided by MainActivity). */
+internal class AppPairingAccess(val start: (AppEntry) -> Unit, val remove: (AppEntry) -> Unit)
+internal val LocalAppPairing = androidx.compose.runtime.staticCompositionLocalOf<AppPairingAccess?> { null }

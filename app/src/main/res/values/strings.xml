@@ -3390,4 +3390,12 @@
     <string name="photo_shuffle_day">Daily</string>
     <string name="photo_shuffle_next">Next Photo</string>
     <string name="photo_shuffle_note">Like iOS: Home moves through the photos you pick. They are copied into Fold Duo and never leave the phone. Up to 50.</string>
+    <!-- Fold Duo: app pairs, car mode. -->
+    <string name="app_pair_create">Create Pair</string>
+    <string name="app_pair_delete">Delete Pair</string>
+    <string name="app_pair_pick">Tap the app to pair with %1$s</string>
+    <string name="app_pair_made">%1$s and %2$s are now a pair on Home</string>
+    <string name="car_mode">Car Mode</string>
+    <string name="car_mode_note">When the phone connects to your car\'s Bluetooth, Home shows big buttons for maps, music, phone and messages. Needs Nearby devices access (the Batteries widget asks for it).</string>
+    <string name="car_mode_close">Close car mode</string>
 </resources>

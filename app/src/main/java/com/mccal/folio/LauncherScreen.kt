@@ -993,7 +993,14 @@ fun LauncherScreen(
         val bigClockStyles = remember(state.bigClockStyles) { BigClockStyles(state.bigClockStyles, model::setBigClockStyle) }
         // iOS "dark appearance dims wallpaper" and its legibility gradient over the background. They are worked out here, above
         // everything that draws on the wallpaper, so the Big Clock can measure its picture as it really looks (LocalHomeDarkening).
-        val dim by androidx.compose.animation.core.animateFloatAsState(if (state.dimWallpaperDark && appearance.dark) .3f else 0f, label = "wallpaper dim")
+        // Fold Duo: Night Home. A Focus that dims the wallpaper (Sleep, by default) dims Fold Duo's own Home background too,
+        // slowly, as iPhone's Sleep Focus does; its schedule makes it a Home for the night.
+        val nightDim = FOLDDUO_NIGHT_HOME && state.focusModes.firstOrNull { it.id == state.activeFocus }?.dimWallpaper == true
+        val dim by androidx.compose.animation.core.animateFloatAsState(when {
+            nightDim -> NIGHT_HOME_DIM
+            state.dimWallpaperDark && appearance.dark -> .3f
+            else -> 0f
+        }, androidx.compose.animation.core.tween(if (nightDim) 1_200 else 300), label = "wallpaper dim")
         // It gives way to the dim rather than darkening the same pixels twice, and stands down where Home's text is dark ink
         // and a dark scrim would take contrast away. See HomeScrim.
         val scrim = HomeScrim.of(state.homeScrim, homeInk.dark, dim)

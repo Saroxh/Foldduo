@@ -246,6 +246,10 @@ data class LauncherState(
     /** Fold Duo: Home's background is Photo Shuffle, and how often it changes (UNLOCK, HOUR or DAY). */
     val photoShuffle: Boolean = false,
     val shuffleEvery: String = "UNLOCK",
+    /** Fold Duo: app pairs, each two apps that open side by side from one icon ([AppPairs] ids). */
+    val appPairs: List<String> = emptyList(),
+    /** Fold Duo: car mode, a page of big buttons over Home while the phone is connected to a car. */
+    val carMode: Boolean = true,
     /** iOS "Newly Downloaded Apps": false = App Library only (Android's way), true = also add to Home. */
     val addNewAppsToHome: Boolean = false,
     /** Beta: save Home before big changes so they can be restored (Settings › Backup › Layout History). */
@@ -798,7 +802,8 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
                 var removedCount = 0
                 var trackedCount = 0
                 mutable.update { old ->
-                    val entries = apps.entries.withAppNames(old.appNames)
+                    // Fold Duo: app pairs are entries too, made from the apps they pair.
+                    val entries = (apps.entries + AppPairs.entries(old.appPairs, apps.entries, getApplication<Application>().packageName)).withAppNames(old.appNames)
                     val profiles = apps.profiles
                     // savedThisRun as well as the flag on disk: a save is written in the background now, so a second
                     // refresh right after the first save must not take the dock for unsaved and build it again.
@@ -822,7 +827,9 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
                     val newShortcuts = entries.filter { app -> app.isShortcut && pendingShortcuts.any { it.first == app.packageName && it.second == app.shortcutId } }
                     pendingShortcuts.removeAll { p -> newShortcuts.any { it.packageName == p.first && it.shortcutId == p.second } }
                     addedPackages.removeAll(arrivals.map { it.packageName }.toSet())
-                    val homeArrivals = (if (old.addNewAppsToHome) arrivals else emptyList()) + newShortcuts
+                    val newPairs = entries.filter { it.isPair && it.id in pendingPairs }
+                    pendingPairs.removeAll(newPairs.map { it.id }.toSet())
+                    val homeArrivals = (if (old.addNewAppsToHome) arrivals else emptyList()) + newShortcuts + newPairs
                     // While a Focus limits Home pages, or pages are hidden, new arrivals go to a page that's showing, not one you can't see.
                     val hiddenCells = FocusPages.hiddenCells(old)
                     val blockedForArrivals = (old.widgetPlacements.filter { it.page >= 0 }.flatMap { it.coveredIndices() } + hiddenCells).toSet()
@@ -1300,6 +1307,22 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     fun setAppLocked(id: String, locked: Boolean) = updateSettings(soon = false) { it.copy(lockedApps = if (locked) it.lockedApps + id else it.lockedApps - id) }
     fun setPhotoShuffle(value: Boolean) = updateSettings(soon = false) { it.copy(photoShuffle = value) }
     fun setShuffleEvery(value: String) = updateSettings(soon = false) { it.copy(shuffleEvery = value) }
+    /** Fold Duo: a new app pair from [first] and [second]; it goes on Home at the first free place. */
+    fun addAppPair(first: String, second: String) {
+        val pair = AppPairs.id(first, second)
+        if (pair in mutable.value.appPairs) return
+        pendingPairs += pair
+        updateSettings(soon = false) { it.copy(appPairs = it.appPairs + pair) }
+        refresh()
+    }
+    fun setCarMode(value: Boolean) = updateSettings(soon = false) { it.copy(carMode = value) }
+    /** Fold Duo: deletes an app pair; the next refresh takes it off Home with it. */
+    fun removeAppPair(pair: String) {
+        updateSettings(soon = false) { it.copy(appPairs = it.appPairs - pair) }
+        refresh()
+    }
+    /** Fold Duo: pairs just made, waiting for the refresh that puts them on Home. */
+    private val pendingPairs = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     /** Fold Duo: Home tells the model the icon look to draw (IconAppearance); a change draws every icon again. */
     /** Fold Duo: the tint Home last drew Tinted icons with, or null before the first time. */
     fun lastIconTint(): Int? = prefs.takeIf { it.contains(ICON_TINT_SHOWN) }?.getInt(ICON_TINT_SHOWN, 0)
@@ -2103,7 +2126,8 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         .put("ncSplit", s.ncLayout == NcLayout.FULL_SCREEN).put("shadeOverApps", s.shadeOverApps).put("shadePull", s.shadePull).put("shadePullTab", s.shadePullTab).put("pullTarget", s.pullTarget.name)
         .put("widgetStacks", JSONObject().apply { s.widgetStacks.forEach { (slot, ids) -> put(slot.toString(), JSONArray(ids)) } })
         .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("coverIphone", s.coverIphone).put("iconDarkAutoFD", s.iconDarkAuto).put("accentFromWallpaperFD", s.accentFromWallpaper).put("weatherWallpaperFD", s.weatherWallpaper).put("lockedAppsFD", JSONArray(s.lockedApps.toList()))
-        .put("photoShuffleFD", s.photoShuffle).put("shuffleEveryFD", s.shuffleEvery).put("addNewAppsToHome", s.addNewAppsToHome)
+        .put("photoShuffleFD", s.photoShuffle).put("shuffleEveryFD", s.shuffleEvery)
+        .put("appPairsFD", JSONArray(s.appPairs)).put("carModeFD", s.carMode).put("addNewAppsToHome", s.addNewAppsToHome)
         .put("layoutHistory", s.layoutHistory).put("dockRecentDots", s.dockRecentDots)
         .put("installedTweaks", JSONArray(s.installedTweaks.toList()))
         .put("folderColumnsFD", s.folderColumns).put("folderBackground", s.folderBackground.name)
@@ -2358,6 +2382,8 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         lockedApps = j.optJSONArray("lockedAppsFD")?.let { a -> (0 until a.length()).map(a::getString).toSet() } ?: emptySet(),
         photoShuffle = j.optBoolean("photoShuffleFD", false),
         shuffleEvery = j.optString("shuffleEveryFD", "UNLOCK"),
+        appPairs = j.optJSONArray("appPairsFD")?.let { a -> (0 until a.length()).map(a::getString) } ?: emptyList(),
+        carMode = j.optBoolean("carModeFD", true),
         addNewAppsToHome = j.optBoolean("addNewAppsToHome", false),
         layoutHistory = j.optBoolean("layoutHistory", false), dockRecentDots = j.optBoolean("dockRecentDots", false),
         // Fold Duo: read from a key of its own, so a layout saved with Folio's Automatic starts at iOS's three columns.

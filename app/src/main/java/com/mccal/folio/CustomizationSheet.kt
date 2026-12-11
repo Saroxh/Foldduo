@@ -693,6 +693,11 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             runCatching { sideIslandContext.startActivity(IslandListenerService.accessSettingsIntent(sideIslandContext)) }
                         })
                         CardNote(stringResource(R.string.side_key_island_note))
+                        // Fold Duo: car mode (CarModePage).
+                        if (FOLDDUO_CAR_MODE) {
+                            SettingsSwitch(stringResource(R.string.car_mode), state.carMode, model::setCarMode, "car-mode-switch")
+                            CardNote(stringResource(R.string.car_mode_note))
+                        }
                         if (!FOLDDUO_SLAB) CardNote(stringResource(R.string.cover_iphone_layout_note))
                         SettingsSwitch(stringResource(R.string.left_handed_layout_rail_on_the_left), state.leftHanded, model::setLeftHanded, "left-handed-switch")
                         SettingsSwitch(stringResource(R.string.show_app_names), state.labels, model::setLabels, "label-switch")

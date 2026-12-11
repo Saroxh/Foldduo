@@ -131,3 +131,21 @@ internal const val FOLDDUO_RAIL_WEATHER = true
 
 /** Fold Duo: with Tinted icons, Home's widgets and folders take the tint too, as on iOS 18. */
 internal const val FOLDDUO_TINTED_WIDGETS = true
+
+/** Fold Duo: app pairs: two apps as one icon on Home that opens both side by side. */
+internal const val FOLDDUO_APP_PAIRS = true
+
+/** Fold Duo: the Tinted color swatches offer the wallpaper's main colors as well. */
+internal const val FOLDDUO_WALLPAPER_SWATCHES = true
+
+/** Fold Duo: the app drawer starts with Recently Added, like iOS's App Library. */
+internal const val FOLDDUO_DRAWER_RECENT = true
+
+/** Fold Duo: Night Home: a Focus set to dim the wallpaper or go dark (Sleep, by default) dims Home's background and darkens its icons. */
+internal const val FOLDDUO_NIGHT_HOME = true
+
+/** Fold Duo: how dark Night Home makes the background. */
+internal const val NIGHT_HOME_DIM = .5f
+
+/** Fold Duo: car mode: when the phone connects to a car's Bluetooth, Home shows a simple page of big buttons. */
+internal const val FOLDDUO_CAR_MODE = true

@@ -449,4 +449,11 @@
     <string name="photo_shuffle_day">Chaque jour</string>
     <string name="photo_shuffle_next">Photo suivante</string>
     <string name="photo_shuffle_note">Comme sur iOS : le Home passe d\'une photo à l\'autre parmi celles que tu choisis. Elles sont copiées dans Fold Duo et ne quittent jamais le téléphone. Jusqu\'à 50.</string>
+    <string name="app_pair_create">Créer une paire</string>
+    <string name="app_pair_delete">Supprimer la paire</string>
+    <string name="app_pair_pick">Touche l\'app à jumeler avec %1$s</string>
+    <string name="app_pair_made">%1$s et %2$s forment une paire sur le Home</string>
+    <string name="car_mode">Mode voiture</string>
+    <string name="car_mode_note">Quand le téléphone se connecte au Bluetooth de ta voiture, le Home affiche de gros boutons pour la navigation, la musique, le téléphone et les messages. Demande l\'accès aux appareils à proximité (le widget Batteries le demande).</string>
+    <string name="car_mode_close">Fermer le mode voiture</string>
 </resources>

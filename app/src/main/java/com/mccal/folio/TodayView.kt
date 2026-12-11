@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -92,7 +93,11 @@ internal fun TodayView(state: LauncherState, widgets: WidgetController, modifier
                     // Fold Duo: the page is the news alone, one tall card filling the screen under the date (FOLDDUO_TODAY_NEWS_ONLY).
                     if (FOLDDUO_TODAY_NEWS_ONLY) {
                         val newsHeight = (pageHeight - TODAY_NEWS_TOP_DP.dp - bottomPadding).coerceAtLeast(cell * 2 + gap)
-                        Box(Modifier.width(columnsWidth).height(newsHeight).clip(RoundedCornerShape(FolioRadius.PANEL.dp))) {
+                        // With Tinted icons, the news takes the tint too, like Home's widgets.
+                        val tinted = LocalTintedLook.current
+                        val tintEffect = remember(tinted) { tinted?.let(::tintedWidgetEffect) }
+                        Box(Modifier.width(columnsWidth).height(newsHeight).clip(RoundedCornerShape(FolioRadius.PANEL.dp))
+                            .then(if (tinted != null) Modifier.background(tintedDeep(tinted).copy(alpha = .62f)).graphicsLayer { renderEffect = tintEffect } else Modifier)) {
                             BuiltinWidgetCard(DISCOVER_WIDGET, -1, opensApp = true) {}
                         }
                         return@Column
