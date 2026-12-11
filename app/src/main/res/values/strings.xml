@@ -3401,4 +3401,14 @@
     <string name="study_long_break">Long Break</string>
     <string name="study_reset">Reset</string>
     <string name="study_skip">Skip</string>
+    <!-- Fold Duo: Customize, the Shortcuts widget. -->
+    <string name="customize_size">Icon Size</string>
+    <string name="customize_dark_always">Always Dark</string>
+    <string name="customize_dark_auto">Automatic</string>
+    <string name="customize_photo">Photo</string>
+    <string name="shortcuts_widget">Shortcuts</string>
+    <string name="shortcut_pomodoro">Pomodoro</string>
+    <string name="shortcut_internet">Internet</string>
+    <string name="shortcut_alarms">Alarms</string>
+    <string name="shortcut_lock">Lock</string>
 </resources>

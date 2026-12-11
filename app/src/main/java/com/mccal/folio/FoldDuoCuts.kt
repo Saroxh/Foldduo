@@ -155,3 +155,12 @@ internal const val NIGHT_HOME_DIM = .5f
 
 /** Fold Duo: StandBy's screens, swiped sideways like iPhone's: widgets, a live activity, the clock, study and music. */
 internal const val FOLDDUO_STANDBY_PAGES = true
+
+/** Fold Duo: Customize (Home's long-press menu) also sets icon size, Automatic dark icons and the wallpaper, as iOS 18's does. */
+internal const val FOLDDUO_CUSTOMIZE_PLUS = true
+
+/** Fold Duo: back from an app, a card in its color shrinks into the icon it was opened from (iPhone's put-away). */
+internal const val FOLDDUO_RETURN_TO_ICON = true
+
+/** Fold Duo: the Shortcuts widget (flashlight, Work Focus, a Pomodoro timer, app pairs and more). */
+internal const val FOLDDUO_SHORTCUTS_WIDGET = true

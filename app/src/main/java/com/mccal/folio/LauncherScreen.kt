@@ -2666,7 +2666,26 @@ fun LauncherScreen(
             tintFromWallpaper = state.iconTintFromWallpaper, onStyle = { model.setIconStyle(it, state.iconTint) },
             onTintFromWallpaper = { model.setIconTintFromWallpaper(true) },
             onTint = { model.setIconTintFromWallpaper(false); model.setIconStyle(IconStyle.TINTED, it) },
-            onDone = { customizeHome = false })
+            onDone = { customizeHome = false },
+            extras = if (!FOLDDUO_CUSTOMIZE_PLUS) null else {{
+                val weatherPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted -> WeatherRepository.setRefused(launcherActivity, !granted) }
+                val wallpaperChoice = when { state.systemWallpaper -> "SYSTEM"; FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper -> "WEATHER"
+                    FOLDDUO_PHOTO_SHUFFLE && state.photoShuffle -> "PHOTOS"; else -> "FOLIO" }
+                fun pick(choice: String) {
+                    val system = choice == "SYSTEM"
+                    model.setWeatherWallpaper(choice == "WEATHER")
+                    model.setPhotoShuffle(choice == "PHOTOS")
+                    if (system != state.systemWallpaper) { model.setSystemWallpaper(system); launcherActivity.applyWallpaperWindow(system) }
+                    if (choice == "WEATHER" && !WeatherRepository.hasPermission(launcherActivity)) weatherPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                }
+                CustomizeHomeExtras(state.iconStyle, state.labels, model::setLabels, state.iconDarkAuto, model::setIconDarkAuto, wallpaperChoice, ::pick,
+                    onPhoto = {
+                        pick("FOLIO"); customizeHome = false
+                        if (wallpaperFraming) launcherActivity.chooseWallpaperPhoto() else sheet = "settings:wallpaper"
+                    },
+                    onMore = { customizeHome = false; sheet = "settings:wallpaper" })
+            }})
         // Liquid Glass is edited on Home, like the icon looks above: Settings closes and this short sheet opens over Home.
         if (liquidGlassSheet) LiquidGlassSheet(savedGlass, model::setLiquidGlass, dark = palette.dark, inkDark = homeInk.dark, dim = dim,
             onDone = { liquidGlassSheet = false })

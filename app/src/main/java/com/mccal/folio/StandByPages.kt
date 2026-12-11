@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -42,6 +43,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 /** Fold Duo: StandBy's screens, swiped through sideways like iPhone's. */
+/** How long StandBy's Widgets screen (or a paused song) stays untouched before it goes back to the clock. */
+internal const val STANDBY_IDLE_BACK_MS = 5 * 60_000L
+
 internal enum class StandByScreen { WIDGETS, LIVE, CLOCK, STUDY, MUSIC }
 
 /**
@@ -69,12 +73,24 @@ internal fun StandByPager(night: Boolean, nightColor: String, onStudyFocus: (Boo
         val index = screens.indexOf(target).takeIf { it >= 0 } ?: screens.indexOf(StandByScreen.CLOCK)
         if (index != pager.currentPage) pager.scrollToPage(index)
     }
+    // Burn-in: widgets and a paused song are still pictures, so after a while untouched StandBy goes back to the clock,
+    // which moves and dims. A live activity, Study and playing music stay, as they change on their own.
+    var touched by remember { mutableIntStateOf(0) }
+    LaunchedEffect(pager.currentPage, touched, media?.playing, screens) {
+        val screen = screens.getOrNull(pager.currentPage)
+        if (screen == StandByScreen.WIDGETS || (screen == StandByScreen.MUSIC && media?.playing != true)) {
+            kotlinx.coroutines.delay(STANDBY_IDLE_BACK_MS)
+            screens.indexOf(StandByScreen.CLOCK).takeIf { it >= 0 }?.let { pager.animateScrollToPage(it) }
+        }
+    }
     // Night: everything in StandBy's night color, dim, like the clock's own night look.
     val nightEffect = remember(night, nightColor) {
         if (!night) null else android.graphics.RenderEffect.createColorFilterEffect(
             android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix(nightArtColorMatrix(nightColor)))).asComposeRenderEffect()
     }
-    Box(modifier) {
+    Box(modifier.pointerInput(Unit) {
+        awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); touched++ } }
+    }) {
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { screens.getOrNull(it)?.name ?: it }, beyondViewportPageCount = 0) { page ->
             when (screens.getOrNull(page)) {
                 StandByScreen.CLOCK -> face()

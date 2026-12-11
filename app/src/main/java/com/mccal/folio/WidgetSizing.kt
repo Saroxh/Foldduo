@@ -172,6 +172,10 @@ fun builtinWidgetConstraints(id: Int): WidgetSpanConstraints? = when (id) {
     BATTERIES_WIDGET -> WidgetSpanConstraints(
         preferred = WidgetSpan(2, 2), minimum = WidgetSpan(2, 2), maximum = WidgetSpan(GRID_COLUMNS, 2),
         canResizeHorizontally = true, canResizeVertically = false)
+    // Fold Duo's Shortcuts widget: four tiles at 2 x 2, eight as wide as the page.
+    SHORTCUTS_WIDGET -> WidgetSpanConstraints(
+        preferred = WidgetSpan(2, 2), minimum = WidgetSpan(2, 2), maximum = WidgetSpan(GRID_COLUMNS, 2),
+        canResizeHorizontally = true, canResizeVertically = false)
     // Fold Duo's Claude widget: square like iOS's (2 x 2), up to as wide as the page.
     CLAUDE_WIDGET -> WidgetSpanConstraints(
         preferred = WidgetSpan(2, 2), minimum = WidgetSpan(2, 2), maximum = WidgetSpan(GRID_COLUMNS, 2),

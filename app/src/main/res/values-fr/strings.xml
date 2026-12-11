@@ -460,4 +460,15 @@
     <string name="study_skip">Passer</string>
     <string name="standby_standing_as_a_tent">Posé en tente</string>
     <string name="standby_check_tent">Posé en tente (signalé par Android)</string>
+    <string name="customize_size">Taille des icônes</string>
+    <string name="customize_dark_always">Toujours sombre</string>
+    <string name="customize_dark_auto">Automatique</string>
+    <string name="customize_photo">Photo</string>
+    <string name="shortcuts_widget">Raccourcis</string>
+    <string name="shortcut_pomodoro">Pomodoro</string>
+    <string name="shortcut_internet">Internet</string>
+    <string name="shortcut_alarms">Alarmes</string>
+    <string name="shortcut_lock">Verrouiller</string>
+    <string name="android_wallpaper">Fond d’écran Android</string>
+    <string name="more_options">Plus d’options</string>
 </resources>

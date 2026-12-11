@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.sp
 internal fun CustomizeHomeSheet(
     sample: AppEntry?, style: IconStyle, tint: Long, tintFromWallpaper: Boolean,
     onStyle: (IconStyle) -> Unit, onTintFromWallpaper: () -> Unit, onTint: (Long) -> Unit, onDone: () -> Unit,
+    /** Fold Duo: more of iOS 18's Customize below the looks (size, Automatic dark, wallpaper): [CustomizeHomeExtras]. */
+    extras: (@Composable () -> Unit)? = null,
 ) {
     // Folio's own sheet (FolioSheet.kt) for the dark surface, but with Home left sharp, so the new look shows on it as you tap.
     ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), keepHomeSharp = true) {
@@ -75,6 +77,7 @@ internal fun CustomizeHomeSheet(
                 }
             }
             if (style == IconStyle.TINTED) IconTintSwatches(tintFromWallpaper, tint, onTintFromWallpaper, onTint)
+            extras?.invoke()
         }
     }
 }
@@ -161,4 +164,38 @@ internal fun wallpaperSwatches(tone: WallpaperTone): List<Long> {
         if (!near) picked += c
     }
     return picked.map { it.toLong() and 0xFFFFFFFFL }
+}
+
+/**
+ * Fold Duo: the rest of iOS 18's Customize, so Home's look is changed in one place without opening Settings: Small or Large
+ * icons (Large drops the names, as iOS does), Dark icons only in dark mode (Automatic), and the wallpaper (a photo, the
+ * Weather sky, Photo Shuffle or Android's own), with a way on to every option.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CustomizeHomeExtras(
+    style: IconStyle, labels: Boolean, onLabels: (Boolean) -> Unit, darkAuto: Boolean, onDarkAuto: (Boolean) -> Unit,
+    wallpaper: String, onWallpaper: (String) -> Unit, onPhoto: () -> Unit, onMore: () -> Unit,
+) {
+    SheetGroupLabel(stringResource(R.string.customize_size))
+    Row(Modifier.fillMaxWidth().padding(top = FolioSpace.SNUG.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp)) {
+        IosChip(labels, { onLabels(true) }, { Text(stringResource(R.string.small)) }, Modifier.testTag("customize-size-small"))
+        IosChip(!labels, { onLabels(false) }, { Text(stringResource(R.string.large)) }, Modifier.testTag("customize-size-large"))
+    }
+    if (style == IconStyle.DARK) Row(Modifier.fillMaxWidth().padding(top = FolioSpace.SNUG.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp)) {
+        IosChip(!darkAuto, { onDarkAuto(false) }, { Text(stringResource(R.string.customize_dark_always)) }, Modifier.testTag("customize-dark-always"))
+        IosChip(darkAuto, { onDarkAuto(true) }, { Text(stringResource(R.string.customize_dark_auto)) }, Modifier.testTag("customize-dark-auto"))
+    }
+    SheetGroupLabel(stringResource(R.string.wallpaper))
+    FlowRow(Modifier.fillMaxWidth().padding(top = FolioSpace.SNUG.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp),
+        verticalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp)) {
+        IosChip(wallpaper == "FOLIO", onPhoto, { Text(stringResource(R.string.customize_photo)) }, Modifier.testTag("customize-wallpaper-photo"))
+        if (FOLDDUO_WEATHER_WALLPAPER) IosChip(wallpaper == "WEATHER", { onWallpaper("WEATHER") }, { Text(stringResource(R.string.weather_wallpaper)) }, Modifier.testTag("customize-wallpaper-weather"))
+        if (FOLDDUO_PHOTO_SHUFFLE) IosChip(wallpaper == "PHOTOS", { onWallpaper("PHOTOS") }, { Text(stringResource(R.string.photo_shuffle_wallpaper)) }, Modifier.testTag("customize-wallpaper-photos"))
+        IosChip(wallpaper == "SYSTEM", { onWallpaper("SYSTEM") }, { Text(stringResource(R.string.android_wallpaper)) }, Modifier.testTag("customize-wallpaper-system"))
+    }
+    Text(stringResource(R.string.more_options), color = LocalAccent.current.ink, fontSize = FolioType.BODY.sp,
+        modifier = Modifier.padding(top = FolioSpace.MEDIUM.dp).clip(RoundedCornerShape(FolioRadius.CONTROL.dp)).heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onMore).padding(horizontal = FolioSpace.SMALL.dp).wrapContentHeight(Alignment.CenterVertically)
+            .testTag("customize-more"))
 }

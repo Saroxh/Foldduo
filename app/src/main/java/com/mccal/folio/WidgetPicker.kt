@@ -344,6 +344,7 @@ internal fun VisualWidgetPicker(
     val pickerContext = androidx.compose.ui.platform.LocalContext.current
     val claudeInstalled = remember { ClaudeWidgetActions.installed(pickerContext) }
     val batteriesLabel = stringResource(R.string.batteries)
+    val shortcutsLabel = stringResource(R.string.shortcuts_widget)
     val weatherWidgetOpen = rememberGateOpen(FeatureGate.WEATHER_WIDGET)
     val upNextLabel = stringResource(R.string.up_next)
     val dateLabel = stringResource(R.string.date)
@@ -392,6 +393,7 @@ internal fun VisualWidgetPicker(
         Triple(MUSIC_WIDGET, musicWidgetLabel, Icons.Rounded.MusicNote), Triple(PHOTO_WIDGET, photosLabel, Icons.Rounded.PhotoLibrary), Triple(SEARCH_WIDGET, searchLabel, Icons.Rounded.Search), Triple(DISCOVER_WIDGET, discoverLabel, Icons.Rounded.Explore), Triple(WEATHER_WIDGET, weatherLabel, Icons.Rounded.WbSunny),
         Triple(CLAUDE_WIDGET, "Claude", Icons.Rounded.AutoAwesome),
         Triple(BATTERIES_WIDGET, batteriesLabel, androidx.compose.material.icons.Icons.Rounded.BatteryFull),
+        Triple(SHORTCUTS_WIDGET, shortcutsLabel, androidx.compose.material.icons.Icons.Rounded.Bolt),
         Triple(INFO_WIDGET, widgetPanelLabel, Icons.Rounded.Widgets))
         .filter { it.first != MUSIC_WIDGET || musicWidgetOpen }
         .filter { it.first != PHOTO_WIDGET || photoWidgetOpen }
@@ -399,6 +401,7 @@ internal fun VisualWidgetPicker(
         .filter { it.first != DISCOVER_WIDGET || discoverWidgetOpen }
         .filter { it.first != WEATHER_WIDGET || weatherWidgetOpen }
         .filter { it.first != CLAUDE_WIDGET || claudeInstalled }
+        .filter { it.first != SHORTCUTS_WIDGET || FOLDDUO_SHORTCUTS_WIDGET }
     // Folio's own widgets are searchable like any app's, and shown with the Folio chip or while browsing.
     val builtins = if ((selectedApp == null || selectedApp == FOLIO_WIDGETS) && selectedProfile.isPersonal)
         allBuiltins.filter { matchesWidgetSearch(words, it.second, folioLabel, widgetSizeLabel(builtinDefaultSpan(it.first))) } else emptyList()

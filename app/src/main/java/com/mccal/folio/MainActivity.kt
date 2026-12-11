@@ -75,6 +75,9 @@ class MainActivity : ComponentActivity() {
     /** Fold Duo: counts unlocks onto Home, each one zooming Home in like iPhone's unlock. */
     private val homeUnlockZoom = mutableIntStateOf(0)
     private var openedAppFromHome = false
+    /** Fold Duo: the icon the last app was opened from, and the put-away into it playing now (ReturnToIconOverlay). */
+    private var returnTarget: ReturnTarget? = null
+    private val returnToIcon = androidx.compose.runtime.mutableStateOf<ReturnTarget?>(null)
     private var resumedBefore = false
     private val searchRequests = mutableIntStateOf(0)
     /** Opened from Android Settings (Home app gear / "Additional settings in the app"). */
@@ -565,6 +568,11 @@ class MainActivity : ComponentActivity() {
                         if (working && s.activeFocus == null && s.focusModes.any { it.id == "work" }) { model.setFocus("work", byHand = false); studyFocusOn = true }
                         else if (!working && studyFocusOn) { if (s.activeFocus == "work") model.setFocus(null, byHand = false); studyFocusOn = false }
                     })
+                // Fold Duo: the app put away into its icon as you come back (iPhone's close).
+                if (FOLDDUO_RETURN_TO_ICON) returnToIcon.value?.let { target ->
+                    if (reduceMotion || standByShowing.value || overlayOpen) androidx.compose.runtime.LaunchedEffect(target) { returnToIcon.value = null }
+                    else ReturnToIconOverlay(target) { returnToIcon.value = null }
+                }
                 // Simple Mode: nothing appears by itself over Simple Home. Held, not marked seen, so each still shows after.
                 val simpleQuiet = state.simple != null
                 // Nothing draws over StandBy while it's up: the headphones card, the setup reminder and the island wait.
@@ -701,6 +709,10 @@ class MainActivity : ComponentActivity() {
         // widget report) once the return animation is over, so the close runs smooth instead of stuttering on that work.
         val zoomBack = openedAppFromHome || homeZoom.value != 1f
         if (zoomBack) homeZoomBack.intValue++
+        // Fold Duo: back from an app opened from an icon: it goes away into that icon (ReturnToIconOverlay).
+        if (FOLDDUO_RETURN_TO_ICON && openedAppFromHome && returnTargetValid(returnTarget, window.decorView.width, window.decorView.height, android.os.SystemClock.uptimeMillis()))
+            returnToIcon.value = returnTarget
+        returnTarget = null
         val returningFromApp = zoomBack || backAfterStop
         openedAppFromHome = false
         FolioForeground.visible.value = true
@@ -1023,6 +1035,10 @@ class MainActivity : ComponentActivity() {
         IslandEvents.notice(this, getString(R.string.app_pair_pick, app.label), app.icon)
     }
 
+    /** Fold Duo: the launcher's model and opening an app, for the Shortcuts widget. */
+    internal val launcherModel: LauncherModel get() = model
+    internal fun launchFromWidget(app: AppEntry) = launchApp(app)
+
     private fun launchApp(app: AppEntry, bounds: android.graphics.Rect? = null) {
         // Fold Duo: the app tapped after Create Pair makes the pair instead of opening.
         val pairWith = pairPending?.takeIf { android.os.SystemClock.uptimeMillis() < pairUntil && it.id != app.id && !app.isPair }
@@ -1063,6 +1079,9 @@ class MainActivity : ComponentActivity() {
             if (shortcut != null) launcherApps.startShortcut(app.packageName, shortcut, screenBounds(bounds), launchOptions(bounds), user)
             else launcherApps.startMainActivity(app.component, user, screenBounds(bounds), launchOptions(bounds))
             openedAppFromHome = true; homeZoomIn.intValue++
+            // Fold Duo: remember the icon, so coming back puts the app away into it; not from an open folder, which closes meanwhile.
+            returnTarget = bounds?.takeIf { FOLDDUO_RETURN_TO_ICON && !it.isEmpty && FolderBlur.level(this) <= 0f && !LauncherPages.anyOpen() && !spotlightVisible.value }
+                ?.let { ReturnTarget(android.graphics.Rect(it), app.icon, window.decorView.width, window.decorView.height, android.os.SystemClock.uptimeMillis()) }
         } catch (_: Exception) { IslandEvents.notice(this, getString(R.string.app_is_unavailable, app.label), app.icon); model.refresh() }
     }
 
