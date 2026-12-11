@@ -1027,7 +1027,9 @@ fun LauncherScreen(
         // it still); a picture of Folio's has no spare width to slide, so it stays where it is.
         val backgroundMoves = state.wallpaperMotion && !LocalReduceMotion.current
         // The scrim (iOS's legibility gradient, A11Y-9 and DES-16) rides inside the layer the background is already cached in, so it costs nothing per frame.
-        if (!state.systemWallpaper || !launcherActivity.showsWallpaper) DuneWallpaper(Modifier.foldMotionWallpaper(), scrim = scrim)
+        // Fold Duo: the Weather wallpaper in place of Fold Duo's picture (FOLDDUO_WEATHER_WALLPAPER).
+        if (FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper && !state.systemWallpaper) WeatherWallpaper(Modifier.foldMotionWallpaper(), scrim = scrim)
+        else if (!state.systemWallpaper || !launcherActivity.showsWallpaper) DuneWallpaper(Modifier.foldMotionWallpaper(), scrim = scrim)
         else {
             if (backgroundMoves) SystemWallpaperParallax(nativePager)
             // Android's wallpaper is the system's to draw, so there is no cached layer of Folio's to bake the scrim

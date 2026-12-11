@@ -278,6 +278,12 @@ internal fun AppContextMenu(
                     if (i == shownActions.lastIndex) Box(Modifier.fillMaxWidth().height(8.dp).background(Color.Black.copy(alpha = if (tintMenu) .35f else .25f)))
                     else MenuDivider()
                 }
+                // Fold Duo: Open Beside, on the unfolded screen (or a slab phone): the next app tapped opens beside this one.
+                val beside = LocalOpenBeside.current
+                if (beside != null && !app.isShortcut && (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 || FOLDDUO_SLAB)) {
+                    MenuRow(stringResource(R.string.open_beside), Icons.Rounded.VerticalSplit, tag = "menu-open-beside") { onDismiss(); beside(app) }
+                    MenuDivider()
+                }
                 openPanel?.let { open ->
                     MenuRow(stringResource(R.string.app_panel), Icons.Rounded.ViewAgenda, tag = "menu-app-panel") { onDismiss(); open(app) }
                     MenuDivider()

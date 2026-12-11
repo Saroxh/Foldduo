@@ -82,7 +82,7 @@ internal fun TodayView(state: LauncherState, widgets: WidgetController, modifier
                         Text(stringResource(R.string.search), color = ink.secondary, fontSize = FolioType.BODY.sp)
                     }
                     Column(Modifier.padding(start = FolioSpace.TINY.dp, top = FolioSpace.SNUG.dp)) {
-                        Text(today.format(DateTimeFormatter.ofPattern("EEEE")).uppercase(), color = FolioColors.Red, fontSize = FolioType.FOOTNOTE.sp,
+                        Text(today.format(DateTimeFormatter.ofPattern("EEEE")).uppercase(), color = LocalFoldDuoAccent.current ?: FolioColors.Red, fontSize = FolioType.FOOTNOTE.sp,
                             fontWeight = FontWeight.SemiBold, letterSpacing = .6.sp)
                         Text(today.format(DateTimeFormatter.ofPattern(stringResource(R.string.mmmm_d))), color = LocalHomeInk.current.primary, fontSize = if (wide) 36.sp else 30.sp,
                             fontWeight = FontWeight.Bold, lineHeight = if (wide) 40.sp else 34.sp)

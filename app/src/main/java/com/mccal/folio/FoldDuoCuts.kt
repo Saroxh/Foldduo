@@ -95,3 +95,18 @@ internal const val RAIL_BT_MAX = 2
 
 /** Fold Duo: Settings › General › Software Update checks Fold Duo's GitHub releases and installs this build's APK (Fold or Slab). */
 internal const val FOLDDUO_UPDATES = true
+
+/** Fold Duo: Home zooms in as the phone unlocks onto it, like iPhone. */
+internal const val FOLDDUO_UNLOCK_ZOOM = true
+
+/** Fold Duo: Spotlight ends with "Ask Claude", sending what you typed to Claude. */
+internal const val FOLDDUO_ASK_CLAUDE = true
+
+/** Fold Duo: Dark and Tinted icons drawn the iOS 18 way (IconAppearance) instead of Folio's color filter. */
+internal const val FOLDDUO_IOS_ICONS = true
+
+/** Fold Duo: "Open Beside" in an app's menu: the next app tapped opens with it in split screen. */
+internal const val FOLDDUO_OPEN_BESIDE = true
+
+/** Fold Duo: the Weather wallpaper, a third choice beside Android's wallpaper and Fold Duo's background. */
+internal const val FOLDDUO_WEATHER_WALLPAPER = true

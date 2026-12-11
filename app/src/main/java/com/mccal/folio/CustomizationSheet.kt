@@ -414,9 +414,19 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         if (backgrounds.loading) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("background-loading"))
                     }
                     SettingsCard(stringResource(R.string.wallpaper)) {
-                        IosSegmented(listOf(true to stringResource(R.string.android_wallpaper), false to stringResource(R.string.folio_background)),
-                            state.systemWallpaper, { system -> model.setSystemWallpaper(system); wallpaperContext.asActivity()?.applyWallpaperWindow(system) },
-                            Modifier.padding(vertical = FolioSpace.SNUG.dp), tag = "background-choice")
+                        // Fold Duo: a third choice, the Weather wallpaper, drawn by Fold Duo like its own background.
+                        val weatherPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+                            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted -> WeatherRepository.setRefused(wallpaperContext, !granted) }
+                        val backgroundChoice = when { state.systemWallpaper -> "SYSTEM"; FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper -> "WEATHER"; else -> "FOLIO" }
+                        IosSegmented(listOfNotNull("SYSTEM" to stringResource(R.string.android_wallpaper), "FOLIO" to stringResource(R.string.folio_background),
+                            ("WEATHER" to stringResource(R.string.weather_wallpaper)).takeIf { FOLDDUO_WEATHER_WALLPAPER }),
+                            backgroundChoice, { choice ->
+                                val system = choice == "SYSTEM"
+                                model.setWeatherWallpaper(choice == "WEATHER")
+                                if (system != state.systemWallpaper) { model.setSystemWallpaper(system); wallpaperContext.asActivity()?.applyWallpaperWindow(system) }
+                                if (choice == "WEATHER" && !WeatherRepository.hasPermission(wallpaperContext)) weatherPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                            }, Modifier.padding(vertical = FolioSpace.SNUG.dp), tag = "background-choice")
+                        if (backgroundChoice == "WEATHER") CardNote(stringResource(R.string.weather_wallpaper_note))
                         if (state.systemWallpaper) CardAction(stringResource(R.string.change_android_wallpaper), onClick = {
                             runCatching { wallpaperContext.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SET_WALLPAPER), wallpaperContext.getString(R.string.change_wallpaper))
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -427,7 +437,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         CardNote(if (state.systemWallpaper) stringResource(R.string.uses_the_same_wallpaper_as_your_phone_s)
                             else stringResource(R.string.wallpaper_group_note))
                     }
-                    if (!state.systemWallpaper) {
+                    if (!state.systemWallpaper && !(FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper)) {
                         BackgroundPicker(backgrounds)
                         (backgrounds.errorMessage ?: backgrounds.successMessage)?.let { message ->
                             TextButton(onClick = backgrounds::clearMessage, Modifier.fillMaxWidth().testTag("background-message")) { Text(message) }
@@ -636,6 +646,12 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         SettingsReveal(state.iconStyle == IconStyle.TINTED) { IconTintSwatches(state.iconTintFromWallpaper, state.iconTint,
                             onWallpaper = { model.setIconTintFromWallpaper(true) },
                             onColor = { model.setIconTintFromWallpaper(false); model.setIconStyle(IconStyle.TINTED, it) }) }
+                        // Fold Duo: Dark only while the phone is in dark mode, like iOS 18's Automatic.
+                        SettingsReveal(state.iconStyle == IconStyle.DARK) { SettingsSwitch(stringResource(R.string.icon_appearance_auto), state.iconDarkAuto, model::setIconDarkAuto, "icon-dark-auto") }
+                        SettingsReveal(state.iconStyle == IconStyle.DARK || state.iconStyle == IconStyle.TINTED, note = true) { CardNote(stringResource(R.string.icon_appearance_note)) }
+                        // Fold Duo: one color from the wallpaper for badges, Tinted icons and the Today View's day.
+                        SettingsSwitch(stringResource(R.string.accent_from_wallpaper), state.accentFromWallpaper, model::setAccentFromWallpaper, "accent-from-wallpaper")
+                        CardNote(stringResource(R.string.accent_from_wallpaper_note))
                         IosMenuRow(stringResource(R.string.icon_pack), listOf<Pair<String?, String>>(null to stringResource(R.string.app_icons)) + packs.map { it.packageName to it.label },
                             state.iconPack, { IconPacks.clear(); model.setIconPack(it) }, tag = "icon-pack")
                         CardNote(stringResource(R.string.icon_packs_and_themes_are_made_by_indepe))
@@ -655,21 +671,6 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             SettingsReveal((state.badgeStyle != BadgeStyle.OFF) && (badgesWhenOpenedOpen)) { SettingsSwitch(stringResource(R.string.clear_badges_when_opened), state.badgesWhenOpened,
                                 model::setBadgesWhenOpened, "badges-when-opened-switch") }
                             SettingsReveal((state.badgeStyle != BadgeStyle.OFF) && (badgesWhenOpenedOpen), note = true) { CardNote(stringResource(R.string.a_badge_goes_away_when_you_open_the_app)) }
-                        // Fold Duo: iOS 18's icon appearance.
-                        IosMenuRow(stringResource(R.string.icon_appearance), listOf("DEFAULT" to stringResource(R.string.icon_appearance_default),
-                            "DARK" to stringResource(R.string.icon_appearance_dark), "AUTO" to stringResource(R.string.icon_appearance_auto),
-                            "TINTED" to stringResource(R.string.icon_appearance_tinted)), state.iconAppearance, { model.setIconAppearance(it) }, tag = "icon-appearance")
-                        SettingsReveal(state.iconAppearance == "TINTED") {
-                            Row(Modifier.fillMaxWidth().padding(vertical = FolioSpace.SMALL.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                IconAppearance.tints.forEach { tint ->
-                                    Box(Modifier.size(32.dp).clip(CircleShape).background(Color(tint))
-                                        .border(if (tint == state.iosIconTint) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                        .clickable(onClickLabel = stringResource(R.string.icon_appearance_tinted)) { model.setIconAppearance("TINTED", tint) }
-                                        .testTag("icon-tint-${Integer.toHexString(tint)}"))
-                                }
-                            }
-                        }
-                        CardNote(stringResource(R.string.icon_appearance_note))
                         CardAction(stringResource(R.string.refresh_icons), onClick = model::reloadIcons)
                         CardNote(stringResource(R.string.refresh_icons_note))
                     }

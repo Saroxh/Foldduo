@@ -88,8 +88,18 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
     LaunchedEffect(recording) { if (recording) recordingSince = System.currentTimeMillis() }
     // Fold Duo: the Wi-Fi hotspot on, from Android's sticky hotspot broadcast.
     val hotspot = rememberHotspotOn()
+    // Fold Duo: a connected device (earbuds, a watch) dropping to 10% or less shows here for a moment, in red.
+    val devices = rememberBatteries()
+    val lastLevels = remember { mutableMapOf<String, Int>() }
+    var low by remember { mutableStateOf<BluetoothBatteries.Device?>(null) }
+    LaunchedEffect(devices) {
+        val crossed = devices.filter { it.kind != BluetoothBatteries.Kind.PHONE && !it.charging }
+            .firstOrNull { d -> d.level <= LOW_BATTERY_AT && (lastLevels[d.name] ?: 100) > LOW_BATTERY_AT }
+        devices.forEach { lastLevels[it.name] = it.level }
+        if (crossed != null) { low = crossed; delay(LOW_BATTERY_PILL_MS); low = null }
+    }
     val density = LocalDensity.current
-    val transient = connected != null || charging != null
+    val transient = connected != null || charging != null || low != null
     SidePill(connected != null, centerY, 132, reduceMotion) {
         val (name, level) = connected ?: (null to null)
         Icon(BluetoothBatteries.Kind.HEADPHONES.icon, name, tint = Color.White, modifier = Modifier.size(22.dp))
@@ -97,6 +107,14 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
             BatteryRing(level, BluetoothBatteries.Kind.OTHER.icon, 30.dp, Color.White)
             Text("$level%", color = batteryColor(level), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         } else Icon(BluetoothBatteries.Kind.OTHER.icon, null, tint = Color.White.copy(alpha = .7f), modifier = Modifier.size(20.dp))
+    }
+    SidePill(low != null && connected == null && charging == null, centerY, 132, reduceMotion) {
+        val device = low
+        if (device != null) {
+            Icon(device.kind.icon, device.name, tint = Color.White, modifier = Modifier.size(22.dp))
+            BatteryRing(device.level, BluetoothBatteries.Kind.OTHER.icon, 30.dp, Color.White)
+            Text("${device.level}%", color = Color(0xFFFF3B30), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
     SidePill(charging != null && connected == null, centerY, 104, reduceMotion) {
         val level = charging ?: 0
@@ -163,6 +181,10 @@ private fun rememberHotspotOn(): Boolean {
 /** Android's (hidden) hotspot broadcast and its "enabled" state (WifiManager.WIFI_AP_STATE_ENABLED). */
 private const val HOTSPOT_STATE_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
 private const val HOTSPOT_ENABLED = 13
+
+/** Fold Duo: the charge at which a device's low battery shows on the island, and for how long. */
+private const val LOW_BATTERY_AT = 10
+private const val LOW_BATTERY_PILL_MS = 4_500L
 
 /** How long the island shows a device that connected, once its battery is known. */
 private const val BLUETOOTH_PILL_MS = 3_500L

@@ -435,6 +435,12 @@ private fun SpotlightContent(state: LauncherState, active: Boolean, onClose: () 
                             contactsPermission()
                         } }
                     }
+                    // Fold Duo: the words go to Claude, like Siri's "Ask ChatGPT" (FOLDDUO_ASK_CLAUDE).
+                    if (FOLDDUO_ASK_CLAUDE && q.isNotBlank()) item("ask-claude") {
+                        Section(null) {
+                            ResultRow(Icons.Rounded.AutoAwesome, stringResource(R.string.ask_claude), q) { onClose(); ClaudeWidgetActions.ask(context, q) }
+                        }
+                    }
                     if (shows(SpotlightSection.WEB)) item("web") {
                         Section(stringResource(R.string.search_the_web_ask_ai)) {
                             WebSearchChips(WebSearchTarget.chips(state.searchEngine)) { target -> onClose(); openWebSearch(context, target, q) }

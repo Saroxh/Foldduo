@@ -46,6 +46,20 @@ internal object ClaudeWidgetActions {
 
     fun installed(context: Context): Boolean = context.packageManager.getLaunchIntentForPackage(PACKAGE) != null
 
+    /**
+     * Fold Duo: Spotlight's "Ask Claude". The words go to the Claude app as shared text, which starts a chat with them;
+     * without the app, claude.ai opens a new chat with them in the browser.
+     */
+    fun ask(context: Context, text: String) {
+        val share = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").setPackage(PACKAGE)
+            .putExtra(android.content.Intent.EXTRA_TEXT, text).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (installed(context) && runCatching { context.startActivity(share) }.isSuccess) return
+        runCatching {
+            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://claude.ai/new?q=" + android.net.Uri.encode(text))).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
     fun open(context: Context, kind: Kind) {
         shortcut(context, kind)?.let { info ->
             val started = runCatching { context.getSystemService(LauncherApps::class.java).startShortcut(info, null, null) }.isSuccess

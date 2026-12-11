@@ -72,6 +72,8 @@ class MainActivity : ComponentActivity() {
     private val homeZoom = androidx.compose.animation.core.Animatable(1f)
     private val homeZoomIn = mutableIntStateOf(0)
     private val homeZoomBack = mutableIntStateOf(0)
+    /** Fold Duo: counts unlocks onto Home, each one zooming Home in like iPhone's unlock. */
+    private val homeUnlockZoom = mutableIntStateOf(0)
     private var openedAppFromHome = false
     private var resumedBefore = false
     private val searchRequests = mutableIntStateOf(0)
@@ -399,7 +401,8 @@ class MainActivity : ComponentActivity() {
             val badgeCounts = androidx.compose.runtime.remember(postedBadges, seenBadges) { BadgesWhenOpened.visible(postedBadges, seenBadges) }
             if (clearsBadgesWhenOpened) androidx.compose.runtime.LaunchedEffect(postedBadges) { model.trimBadgesSeen(postedBadges) }
             androidx.compose.runtime.SideEffect { latestNotifications = notificationItems }
-            val wallpaperTone = rememberWallpaperTone(state.systemWallpaper, LocalDuoPalette.current.dark)
+            val wallpaperTone = if (FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper && !state.systemWallpaper) weatherWallpaperTone()
+                else rememberWallpaperTone(state.systemWallpaper, LocalDuoPalette.current.dark)
             // Re-read on every resume so turning Remove animations on/off applies without restarting.
             val reduceMotionState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(reduceMotionEnabled(this@MainActivity)) }
             androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { reduceMotionState.value = reduceMotionEnabled(this@MainActivity); onPauseOrDispose { } }
@@ -407,7 +410,11 @@ class MainActivity : ComponentActivity() {
             val reduceMotion = reduceMotionState.value || state.reduceMotion || PowerLook.stills(savedState, powerFlagsOn)
             // While Duo Fold Live's animation is on, Folio's own fold effect and stay-awake helper step aside (DuoFoldLiveLink).
             val duoFoldLive by DuoFoldLiveLink.rememberActive()
-            val iconTint = if (state.iconTintFromWallpaper) wallpaperIconTint(wallpaperTone)?.toLong()?.and(0xFFFFFFFFL) ?: state.iconTint else state.iconTint
+            val iconTint = if (state.iconTintFromWallpaper || state.accentFromWallpaper) wallpaperIconTint(wallpaperTone)?.toLong()?.and(0xFFFFFFFFL) ?: state.iconTint else state.iconTint
+            // Fold Duo: Dark and Tinted icons are drawn once as they load, iOS 18 style (IconAppearance), from this look.
+            androidx.compose.runtime.LaunchedEffect(state.iconStyle, iconTint, state.iconDarkAuto) {
+                model.applyIconAppearance(state.iconStyle, iconTint.toInt(), state.iconDarkAuto)
+            }
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalWallpaperTone provides wallpaperTone,
                 LocalGlassLook provides GlassLook(state.widgetGlass, state.glassOutline),
@@ -432,6 +439,8 @@ class MainActivity : ComponentActivity() {
                 LocalTintOptions provides tintOptionsFor(state, androidx.compose.ui.platform.LocalConfiguration.current.fitsRegularHomeLayout()),
                 LocalSurfaceHaptics provides (if (state.haptics) iosHaptics(androidx.compose.ui.platform.LocalHapticFeedback.current) else NoHaptics),
                 androidx.compose.ui.platform.LocalHapticFeedback provides (if (state.haptics) iosHaptics(androidx.compose.ui.platform.LocalHapticFeedback.current) else NoHaptics),
+                LocalOpenBeside provides (if (FOLDDUO_OPEN_BESIDE) ({ app: AppEntry -> startBeside(app) }) else null),
+                LocalFoldDuoAccent provides (if (state.accentFromWallpaper) wallpaperIconTint(wallpaperTone)?.let { androidx.compose.ui.graphics.Color(it) } else null),
                 LocalIconLook provides IconLook(state.iconStyle, androidx.compose.ui.graphics.Color(iconTint), state.iconShape, state.iconPack, privateBadgeStyle(state.badgeStyle, privateView), state.badgeColor, state.liveIcons, state.liveIconLook, state.badgeLook, state.badgeSize),
                 LocalFocusLock provides FocusPages.lock(savedState),
                 LocalAppIconStyles provides state.appIconStyles,
@@ -452,6 +461,12 @@ class MainActivity : ComponentActivity() {
                     // An app that opened in a window over Home (or did not open) never stops Home: settle back here.
                     kotlinx.coroutines.delay(1_500)
                     if (this@MainActivity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) homeZoom.animateTo(1f, HOME_ZOOM_SPRING)
+                }
+                // Fold Duo: unlocking onto Home, the icons arrive from a little larger and settle, as on iPhone.
+                androidx.compose.runtime.LaunchedEffect(homeUnlockZoom.intValue) {
+                    if (homeUnlockZoom.intValue == 0 || reduceMotion || !FOLDDUO_UNLOCK_ZOOM) return@LaunchedEffect
+                    homeZoom.snapTo(UNLOCK_ZOOM_FROM)
+                    homeZoom.animateTo(1f, UNLOCK_ZOOM_SPRING)
                 }
                 androidx.compose.runtime.LaunchedEffect(homeZoomBack.intValue) {
                     if (homeZoomBack.intValue == 0) return@LaunchedEffect
@@ -715,6 +730,8 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
             // Fold Duo: the Lock Cover is gone, so an unlock shows Home as it is.
             unlockedAt = android.os.SystemClock.uptimeMillis()
+            // Fold Duo: only when Home is what the unlock shows.
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) && hasWindowFocus()) homeUnlockZoom.intValue++
         }
     }
     /** Opens Spotlight, Notification Center or Control Center (Folio's own panels when enabled). */
@@ -924,7 +941,46 @@ class MainActivity : ComponentActivity() {
         model.noteBadgeSeen(badge, BadgeClears.counts(latestNotifications, BadgeClears.cleared.value)[badge] ?: 0)
     }
 
+    /** Fold Duo: the app waiting for a partner after Open Beside, and until when (uptime) the next app tapped pairs with it. */
+    private var besidePending: AppEntry? = null
+    private var besideUntil = 0L
+
+    /** Fold Duo: Open Beside. The next app you tap opens with [app] in split screen. */
+    internal fun startBeside(app: AppEntry) {
+        besidePending = app; besideUntil = android.os.SystemClock.uptimeMillis() + OPEN_BESIDE_WAIT_MS
+        IslandEvents.notice(this, getString(R.string.open_beside_pick, app.label), app.icon)
+    }
+
+    /**
+     * Fold Duo: [first] opens, the gestures service splits the screen with it (as Android's own split-screen action does),
+     * and [second] opens in the other half. Without the gestures service, [second] is asked to open beside, which
+     * Android may show full screen instead.
+     */
+    private fun launchBeside(first: AppEntry, second: AppEntry) {
+        launchApp(first)
+        val handler = android.os.Handler(mainLooper)
+        handler.postDelayed({
+            val split = SystemShadeAccessibilityService.global(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
+            handler.postDelayed({ startAdjacent(second) }, if (split) OPEN_BESIDE_SPLIT_MS else 0L)
+        }, OPEN_BESIDE_FIRST_MS)
+    }
+
+    private fun startAdjacent(app: AppEntry) {
+        val own = android.os.Process.myUserHandle()
+        val user = getSystemService(UserManager::class.java).getUserForSerialNumber(app.userSerial)
+        if (user != own || app.shortcutId != null) { launchApp(app); return }
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+        val from = SystemShadeAccessibilityService.serviceContext() ?: this
+        runCatching { from.startActivity(intent) }.onFailure { launchApp(app) }
+        RecentApps.record(this, app.id)
+    }
+
     private fun launchApp(app: AppEntry, bounds: android.graphics.Rect? = null) {
+        // Fold Duo: the app tapped after Open Beside opens beside the one chosen.
+        val partner = besidePending?.takeIf { android.os.SystemClock.uptimeMillis() < besideUntil && it.id != app.id }
+        besidePending = null
+        if (partner != null) { launchBeside(partner, app); return }
         RecentApps.record(this, app.id)
         NewApps.opened(this, app.packageName)
         noteBadgeSeen(BadgeKey.of(app))
@@ -1144,4 +1200,12 @@ internal fun panelBackdropSnapshotWanted(blurPx: Float, pagesOpen: Boolean, sett
 internal const val HOME_ZOOM_OUT = 1.08f
 /** How long after coming back from an app Home waits before its upkeep: the return spring is about settled by then. */
 internal const val HOME_RETURN_SETTLE_MS = 550L
+/** Fold Duo: Open Beside's timing: how long the next tap pairs, the first app's moment to open, and the split's to settle. */
+internal const val OPEN_BESIDE_WAIT_MS = 12_000L
+internal const val OPEN_BESIDE_FIRST_MS = 650L
+internal const val OPEN_BESIDE_SPLIT_MS = 750L
+
+/** Fold Duo: how much larger Home starts when the phone unlocks onto it, and the spring that settles it. */
+internal const val UNLOCK_ZOOM_FROM = 1.14f
+internal val UNLOCK_ZOOM_SPRING = androidx.compose.animation.core.spring<Float>(dampingRatio = .82f, stiffness = 260f)
 internal val HOME_ZOOM_SPRING = androidx.compose.animation.core.spring<Float>(dampingRatio = .86f, stiffness = 520f)

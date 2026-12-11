@@ -239,6 +239,7 @@ internal fun AppIcon(app: AppEntry, contentDescription: String?, modifier: Modif
         else -> LivePalette.of(if (look.style == IconStyle.DEFAULT && darkSource) IconStyle.DARK else look.style, accent)
     }
     val badgeKey = BadgeKey.of(src.component.packageName, app.user)
+    val wallpaperAccent = LocalFoldDuoAccent.current
     val badgeCount = if (!badge || look.badges == BadgeStyle.OFF || app.iconFrom != null) 0 else LocalBadgeCounts.current[badgeKey] ?: 0
     val badgeStyle = badgeShape(look.badges, badgeKey in LocalBadgeDots.current)
     Box(modifier.semantics { contentDescription?.let { this.contentDescription = it } }) {
@@ -253,13 +254,17 @@ internal fun AppIcon(app: AppEntry, contentDescription: String?, modifier: Modif
             else -> {
                 val source = packIcon ?: src.icon
                 val bitmap = remember(source) { source.asImageBitmap() }
-                val filter = remember(look.style, look.tint) { filterFor(look) }
+                // Fold Duo: Home's own Dark and Tinted are already in the bitmap (IconAppearance), so no filter on top.
+                val baked = packIcon == null && look.style == launcherLook.style && IconAppearance.bakes(look.style)
+                val filter = remember(look.style, look.tint, baked) { if (baked) null else filterFor(look) }
                 Image(bitmap, null, fill, colorFilter = filter)
             }
         }
         val pop = rememberBadgeAppeared(badgeCount)
         if (badgeCount > 0) {
             val color = when {
+                // Fold Duo: Accent From Wallpaper colors every badge.
+                wallpaperAccent != null -> wallpaperAccent
                 look.badgeColor == BadgeColor.RED -> BadgeRed
                 look.badgeColor.fixed != null -> Color(look.badgeColor.fixed)
                 look.style == IconStyle.TINTED -> if (look.badgeColor == BadgeColor.SOFT) Color(softened(look.tint.toArgb())) else look.tint

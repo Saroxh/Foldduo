@@ -3363,11 +3363,14 @@
     <string name="market_sources_unreachable">None of your sources could be reached.</string>
     <string name="batteries">Batteries</string>
     <string name="batteries_allow">Tap to show your Bluetooth devices (Nearby devices permission).</string>
-    <!-- Fold Duo: iOS 18's icon appearance. -->
-    <string name="icon_appearance">Icon Appearance</string>
-    <string name="icon_appearance_default">Default</string>
-    <string name="icon_appearance_dark">Dark</string>
-    <string name="icon_appearance_auto">Automatic</string>
-    <string name="icon_appearance_tinted">Tinted</string>
-    <string name="icon_appearance_note">Like iOS 18. Dark puts each icon on black; Automatic does it while the phone is in dark mode. Tinted draws every icon in one color, from the app\'s themed icon when it has one.</string>
+    <!-- Fold Duo: icon look, Spotlight, accent, split screen, Weather wallpaper. -->
+    <string name="icon_appearance_auto">Dark Only in Dark Mode</string>
+    <string name="icon_appearance_note">Drawn like iOS 18: Dark puts each icon on black, Tinted draws it in one color, from the app\'s themed icon when it has one.</string>
+    <string name="ask_claude">Ask Claude</string>
+    <string name="accent_from_wallpaper">Accent From Wallpaper</string>
+    <string name="accent_from_wallpaper_note">One color from your wallpaper for notification badges, Tinted icons and the day in the Today View.</string>
+    <string name="open_beside">Open Beside</string>
+    <string name="open_beside_pick">Tap the app to open beside %1$s</string>
+    <string name="weather_wallpaper">Weather</string>
+    <string name="weather_wallpaper_note">The sky outside, by day and night: sun, clouds, rain and snow, lightly animated. Uses your approximate location, like the Weather widget.</string>
 </resources>

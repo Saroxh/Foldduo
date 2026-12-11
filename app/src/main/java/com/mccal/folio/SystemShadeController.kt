@@ -71,6 +71,8 @@ class SystemShadeAccessibilityService : AccessibilityService() {
     companion object {
         private var instance = WeakReference<SystemShadeAccessibilityService>(null)
         internal fun isConnected() = instance.get() != null
+        /** Fold Duo: the running service, to start an app from (Open Beside); null when it is off. */
+        internal fun serviceContext(): Context? = instance.get()
         private val backdropWorker: java.util.concurrent.Executor by lazy { java.util.concurrent.Executors.newSingleThreadExecutor() }
 
         /** Whether a screenshot can be asked for now: the service is running (Android 11 and later; Folio's minimum is higher). */

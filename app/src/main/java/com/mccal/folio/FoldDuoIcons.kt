@@ -14,38 +14,37 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 
 /**
- * Fold Duo: iOS 18's icon appearance. Default keeps every icon as its app drew it; Dark puts the artwork on a near-black
- * squircle; Automatic is Dark while the phone is in dark mode; Tinted draws each icon in one color on near-black, using the
- * app's monochrome (themed) icon when it has one, as iOS does with an app's tinted icon.
+ * Fold Duo: Folio's Dark and Tinted icon styles (Settings › Icons) drawn the iOS 18 way. Dark puts the artwork on a
+ * near-black squircle (Automatic: only while the phone is in dark mode); Tinted draws each icon in one color on near-black,
+ * from the app's monochrome (themed) icon when it has one. Folio drew them with a color filter over the whole icon.
  *
- * Icons are drawn once when they load, so the choice is read here from what the model last set, and [key] goes into the
- * icon cache's key: a change redraws them all.
+ * Icons are drawn once when they load, so the look is read here from what Home last set, and [key] goes into the icon
+ * cache's key: a change redraws them all.
  */
 internal object IconAppearance {
-    enum class Mode { DEFAULT, DARK, AUTO, TINTED }
-
-    /** The tints offered, like iOS's color picker reduced to a row: amber (iOS's first), blue, green, pink, purple, white. */
-    val tints = listOf(0xFFFFB340, 0xFF5AC8FA, 0xFF34C759, 0xFFFF6482, 0xFFBF5AF2, 0xFFE5E5EA).map { it.toInt() }
-
-    @Volatile var mode: Mode = Mode.DEFAULT; private set
-    @Volatile var tint: Int = tints.first(); private set
+    @Volatile private var style: IconStyle = IconStyle.DEFAULT
+    @Volatile private var tint: Int = 0xFFFFB340.toInt()
+    @Volatile private var darkAuto: Boolean = false
     /** Whether the phone is in dark mode, for Automatic; set each time the icons load. */
     @Volatile var systemDark: Boolean = false
 
-    fun apply(mode: String, tint: Int) {
-        this.mode = Mode.entries.firstOrNull { it.name == mode } ?: Mode.DEFAULT
-        this.tint = tint
+    /** Takes Home's icon look; true when it changed what the icons look like, so they must be drawn again. */
+    fun update(style: IconStyle, tint: Int, darkAuto: Boolean): Boolean {
+        val before = key()
+        this.style = style; this.tint = tint; this.darkAuto = darkAuto
+        return key() != before
     }
 
-    fun key(): String = "$mode|${Integer.toHexString(tint)}|${if (mode == Mode.AUTO) systemDark else ""}"
+    /** Whether [style] is drawn into the icon bitmaps here, so the draw-time filter must not be added on top. */
+    fun bakes(style: IconStyle): Boolean = FOLDDUO_IOS_ICONS && (style == IconStyle.DARK || style == IconStyle.TINTED)
 
-    private val dark get() = mode == Mode.DARK || (mode == Mode.AUTO && systemDark)
+    fun key(): String = "$style|${if (style == IconStyle.TINTED) Integer.toHexString(tint) else ""}|${if (style == IconStyle.DARK && darkAuto) "auto$systemDark" else ""}"
 
-    /** The icon as the appearance draws it, or null for Default (the caller draws it as before). */
-    fun render(drawable: Drawable, size: Int = 144): Bitmap? = runCatching {
-        when {
-            mode == Mode.TINTED -> tinted(drawable, size)
-            dark -> darkIcon(drawable, size)
+    /** The icon as Home's Dark or Tinted draws it, or null for the app's own artwork. */
+    fun render(drawable: Drawable, size: Int = 144): Bitmap? = if (!FOLDDUO_IOS_ICONS) null else runCatching {
+        when (style) {
+            IconStyle.TINTED -> tinted(drawable, size)
+            IconStyle.DARK -> if (!darkAuto || systemDark) darkIcon(drawable, size) else null
             else -> null
         }
     }.getOrNull()
@@ -134,3 +133,12 @@ internal object IconAppearance {
         return weight > 0f && light / weight < .3f
     }
 }
+
+/**
+ * Fold Duo: the accent color taken from the wallpaper (Settings › Icons › Accent From Wallpaper), or null when that is off.
+ * Badges, Tinted icons and the Today View's day follow it.
+ */
+internal val LocalFoldDuoAccent = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
+
+/** Fold Duo: Open Beside from an app's menu (provided by MainActivity; null when off). */
+internal val LocalOpenBeside = androidx.compose.runtime.staticCompositionLocalOf<((AppEntry) -> Unit)?> { null }
