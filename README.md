@@ -40,13 +40,14 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
   Claude's iOS widget.
 - **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
 - **App drawer:** the App Library is Android's app list, a grid of icons grouped by category (Social, Games, Utilities…), A to Z within each, with search on top.
-  A light tick marks each category as you scroll.
+  A light tick marks each category as you scroll, and an index of category icons on the right edge jumps to one.
+- **Weather on the Side Bar:** the condition and temperature under the time.
 - **Bluetooth batteries on the Side Bar:** under the phone's status, a small ring with the charge of each connected device that reports one (earbuds, a watch), up to two.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
   runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
   (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it. It also
   shows the charge for a moment when you plug in, earbuds dropping to 10%, a red timer while the screen is recorded, and
-  the hotspot while it's on.
+  the hotspot while it's on. Two at once: the next one waits in a small circle under the island, like iPhone's.
 - **The page left of Home is the news:** the Today View with search, the date and one tall news card, no suggestions,
   widgets, Google Discover or compass button (no Google app needed; the card's header opens Google News).
 - **Metric** weather (°C), whatever the phone's region.
