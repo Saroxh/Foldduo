@@ -1029,6 +1029,7 @@ fun LauncherScreen(
         // The scrim (iOS's legibility gradient, A11Y-9 and DES-16) rides inside the layer the background is already cached in, so it costs nothing per frame.
         // Fold Duo: the Weather wallpaper in place of Fold Duo's picture (FOLDDUO_WEATHER_WALLPAPER).
         if (FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper && !state.systemWallpaper) WeatherWallpaper(Modifier.foldMotionWallpaper(), scrim = scrim)
+        else if (FOLDDUO_PHOTO_SHUFFLE && state.photoShuffle && !state.systemWallpaper) PhotoShuffleWallpaper(state.shuffleEvery, Modifier.foldMotionWallpaper(), scrim = scrim)
         else if (!state.systemWallpaper || !launcherActivity.showsWallpaper) DuneWallpaper(Modifier.foldMotionWallpaper(), scrim = scrim)
         else {
             if (backgroundMoves) SystemWallpaperParallax(nativePager)

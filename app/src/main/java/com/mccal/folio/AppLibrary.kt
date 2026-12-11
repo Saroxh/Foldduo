@@ -43,6 +43,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -228,6 +230,15 @@ internal fun AppLibrary(
         if (kept.index > 0 || kept.offset > 0) listState.scrollToItem(kept.index, kept.offset)
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
             .collect { (index, offset) -> kept.index = index; kept.offset = offset }
+    }
+    // Fold Duo: a light tick each time a category's name reaches the top of the drawer while scrolling, like iOS's pickers.
+    val drawerHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val drawerHeaderTop = with(density) { DRAWER_HEADER_TICK_DP.dp.roundToPx() }
+    LaunchedEffect(listState, drawer) {
+        if (!drawer || !FOLDDUO_DRAWER_HAPTICS) return@LaunchedEffect
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.lastOrNull { (it.key as? String)?.startsWith("drawer-cat-") == true && it.offset <= drawerHeaderTop }?.key
+        }.filterNotNull().distinctUntilChanged().drop(1).collect { if (listState.isScrollInProgress) drawerHaptic.perform(FolioHaptic.Step) }
     }
     // The A to Z pane of a wide library scrolls on its own and keeps its own place across a fold.
     val azState = rememberLazyListState(kept.azIndex, kept.azOffset)
@@ -434,6 +445,9 @@ internal fun AppLibrary(
 
 /** Fold Duo: how wide one column of the app drawer's grid is, at most; a wider library gets more columns. */
 private const val DRAWER_CELL_DP = 84f
+
+/** Fold Duo: how near the top a category's name counts as reached, for the drawer's tick. */
+private const val DRAWER_HEADER_TICK_DP = 24
 
 /** Fold Duo: one app in the drawer's grid: its icon and name. A tap opens it, holding it picks it up or shows its menu. */
 @Composable

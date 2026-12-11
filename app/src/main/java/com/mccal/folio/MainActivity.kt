@@ -402,6 +402,7 @@ class MainActivity : ComponentActivity() {
             if (clearsBadgesWhenOpened) androidx.compose.runtime.LaunchedEffect(postedBadges) { model.trimBadgesSeen(postedBadges) }
             androidx.compose.runtime.SideEffect { latestNotifications = notificationItems }
             val wallpaperTone = if (FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper && !state.systemWallpaper) weatherWallpaperTone()
+                else if (FOLDDUO_PHOTO_SHUFFLE && state.photoShuffle && !state.systemWallpaper) photoShuffleTone()
                 else rememberWallpaperTone(state.systemWallpaper, LocalDuoPalette.current.dark)
             // Re-read on every resume so turning Remove animations on/off applies without restarting.
             val reduceMotionState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(reduceMotionEnabled(this@MainActivity)) }
@@ -439,6 +440,10 @@ class MainActivity : ComponentActivity() {
                 LocalTintOptions provides tintOptionsFor(state, androidx.compose.ui.platform.LocalConfiguration.current.fitsRegularHomeLayout()),
                 LocalSurfaceHaptics provides (if (state.haptics) iosHaptics(androidx.compose.ui.platform.LocalHapticFeedback.current) else NoHaptics),
                 androidx.compose.ui.platform.LocalHapticFeedback provides (if (state.haptics) iosHaptics(androidx.compose.ui.platform.LocalHapticFeedback.current) else NoHaptics),
+                LocalAppLock provides (if (FOLDDUO_APP_LOCK) AppLockAccess(state.lockedApps) { app, locked ->
+                    // Taking the lock off asks for the fingerprint too, as iOS does.
+                    if (locked) model.setAppLocked(app.id, true) else unlockApp(app) { model.setAppLocked(app.id, false) }
+                } else null),
                 LocalOpenBeside provides (if (FOLDDUO_OPEN_BESIDE) ({ app: AppEntry -> startBeside(app) }) else null),
                 LocalFoldDuoAccent provides (if (state.accentFromWallpaper) wallpaperIconTint(wallpaperTone)?.let { androidx.compose.ui.graphics.Color(it) } else null),
                 LocalIconLook provides IconLook(state.iconStyle, androidx.compose.ui.graphics.Color(iconTint), state.iconShape, state.iconPack, privateBadgeStyle(state.badgeStyle, privateView), state.badgeColor, state.liveIcons, state.liveIconLook, state.badgeLook, state.badgeSize),
@@ -730,6 +735,8 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: android.content.Context, intent: Intent) {
             // Fold Duo: the Lock Cover is gone, so an unlock shows Home as it is.
             unlockedAt = android.os.SystemClock.uptimeMillis()
+            // Fold Duo: Photo Shuffle moves to its next photo on each unlock.
+            model.state.value.let { s -> if (FOLDDUO_PHOTO_SHUFFLE && s.photoShuffle && !s.systemWallpaper && s.shuffleEvery == "UNLOCK") PhotoShuffle.next(this@MainActivity) }
             // Fold Duo: only when Home is what the unlock shows.
             if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) && hasWindowFocus()) homeUnlockZoom.intValue++
         }
@@ -976,7 +983,31 @@ class MainActivity : ComponentActivity() {
         RecentApps.record(this, app.id)
     }
 
+    /** Fold Duo: asks for the fingerprint (or the phone's PIN) to open a locked app, then [onUnlocked]. */
+    internal fun unlockApp(app: AppEntry, onUnlocked: () -> Unit) {
+        val authenticators = android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        runCatching {
+            android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle(getString(R.string.open_locked_app, app.label))
+                .setSubtitle(getString(R.string.locked_app_subtitle)).setAllowedAuthenticators(authenticators).build()
+                .authenticate(android.os.CancellationSignal(), mainExecutor,
+                    object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) { onUnlocked() }
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            // A phone with no lock at all has nothing to ask for: the app opens, as with Hidden Apps.
+                            if (errorCode == android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL) onUnlocked()
+                        }
+                    })
+        }
+    }
+
     private fun launchApp(app: AppEntry, bounds: android.graphics.Rect? = null) {
+        // Fold Duo: a locked app opens after the fingerprint (FOLDDUO_APP_LOCK).
+        if (FOLDDUO_APP_LOCK && app.id in model.state.value.lockedApps) { unlockApp(app) { launchUnlocked(app, bounds) }; return }
+        launchUnlocked(app, bounds)
+    }
+
+    private fun launchUnlocked(app: AppEntry, bounds: android.graphics.Rect?) {
         // Fold Duo: the app tapped after Open Beside opens beside the one chosen.
         val partner = besidePending?.takeIf { android.os.SystemClock.uptimeMillis() < besideUntil && it.id != app.id }
         besidePending = null

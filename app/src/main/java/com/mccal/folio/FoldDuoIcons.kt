@@ -142,3 +142,7 @@ internal val LocalFoldDuoAccent = androidx.compose.runtime.staticCompositionLoca
 
 /** Fold Duo: Open Beside from an app's menu (provided by MainActivity; null when off). */
 internal val LocalOpenBeside = androidx.compose.runtime.staticCompositionLocalOf<((AppEntry) -> Unit)?> { null }
+
+/** Fold Duo: the locked apps and the way to lock or unlock one, for an app's menu (provided by MainActivity). */
+internal class AppLockAccess(val locked: Set<String>, val set: (AppEntry, Boolean) -> Unit)
+internal val LocalAppLock = androidx.compose.runtime.staticCompositionLocalOf<AppLockAccess?> { null }

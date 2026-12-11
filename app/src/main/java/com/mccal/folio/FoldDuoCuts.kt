@@ -110,3 +110,12 @@ internal const val FOLDDUO_OPEN_BESIDE = true
 
 /** Fold Duo: the Weather wallpaper, a third choice beside Android's wallpaper and Fold Duo's background. */
 internal const val FOLDDUO_WEATHER_WALLPAPER = true
+
+/** Fold Duo: the app drawer ticks as each category reaches the top while you scroll. */
+internal const val FOLDDUO_DRAWER_HAPTICS = true
+
+/** Fold Duo: Require Fingerprint in an app's menu: the app asks for it before opening from Home. */
+internal const val FOLDDUO_APP_LOCK = true
+
+/** Fold Duo: Photo Shuffle, a background that moves through photos you pick. */
+internal const val FOLDDUO_PHOTO_SHUFFLE = true

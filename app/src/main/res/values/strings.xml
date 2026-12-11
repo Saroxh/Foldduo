@@ -3373,4 +3373,21 @@
     <string name="open_beside_pick">Tap the app to open beside %1$s</string>
     <string name="weather_wallpaper">Weather</string>
     <string name="weather_wallpaper_note">The sky outside, by day and night: sun, clouds, rain and snow, lightly animated. Uses your approximate location, like the Weather widget.</string>
+    <!-- Fold Duo: app lock, Photo Shuffle. -->
+    <string name="lock_app">Require Fingerprint</string>
+    <string name="unlock_app">Don\'t Require Fingerprint</string>
+    <string name="open_locked_app">Open %1$s</string>
+    <string name="locked_app_subtitle">This app is locked</string>
+    <string name="photo_shuffle">Photo Shuffle</string>
+    <string name="photo_shuffle_choose">Choose Photos</string>
+    <plurals name="photo_shuffle_change">
+        <item quantity="one">Change Photos (%1$d)</item>
+        <item quantity="other">Change Photos (%1$d)</item>
+    </plurals>
+    <string name="photo_shuffle_every">Shuffle</string>
+    <string name="photo_shuffle_unlock">On Unlock</string>
+    <string name="photo_shuffle_hour">Hourly</string>
+    <string name="photo_shuffle_day">Daily</string>
+    <string name="photo_shuffle_next">Next Photo</string>
+    <string name="photo_shuffle_note">Like iOS: Home moves through the photos you pick. They are copied into Fold Duo and never leave the phone. Up to 50.</string>
 </resources>

@@ -278,6 +278,13 @@ internal fun AppContextMenu(
                     if (i == shownActions.lastIndex) Box(Modifier.fillMaxWidth().height(8.dp).background(Color.Black.copy(alpha = if (tintMenu) .35f else .25f)))
                     else MenuDivider()
                 }
+                // Fold Duo: Require Fingerprint, like iOS 18's Require Face ID.
+                LocalAppLock.current?.takeIf { !app.isShortcut }?.let { lock ->
+                    val locked = app.id in lock.locked
+                    MenuRow(stringResource(if (locked) R.string.unlock_app else R.string.lock_app), if (locked) Icons.Rounded.LockOpen else Icons.Rounded.Fingerprint,
+                        tag = "menu-lock-app") { onDismiss(); lock.set(app, !locked) }
+                    MenuDivider()
+                }
                 // Fold Duo: Open Beside, on the unfolded screen (or a slab phone): the next app tapped opens beside this one.
                 val beside = LocalOpenBeside.current
                 if (beside != null && !app.isShortcut && (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 || FOLDDUO_SLAB)) {

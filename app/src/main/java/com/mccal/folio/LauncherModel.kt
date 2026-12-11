@@ -241,6 +241,11 @@ data class LauncherState(
     val accentFromWallpaper: Boolean = false,
     /** Fold Duo: Home's background is the Weather wallpaper (with Fold Duo's background chosen, not Android's). */
     val weatherWallpaper: Boolean = false,
+    /** Fold Duo: apps that ask for your fingerprint (or PIN) before they open from Home, like iOS 18's Require Face ID. */
+    val lockedApps: Set<String> = emptySet(),
+    /** Fold Duo: Home's background is Photo Shuffle, and how often it changes (UNLOCK, HOUR or DAY). */
+    val photoShuffle: Boolean = false,
+    val shuffleEvery: String = "UNLOCK",
     /** iOS "Newly Downloaded Apps": false = App Library only (Android's way), true = also add to Home. */
     val addNewAppsToHome: Boolean = false,
     /** Beta: save Home before big changes so they can be restored (Settings › Backup › Layout History). */
@@ -1289,6 +1294,9 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     fun setIconDarkAuto(value: Boolean) = updateSettings(soon = false) { it.copy(iconDarkAuto = value) }
     fun setAccentFromWallpaper(value: Boolean) = updateSettings(soon = false) { it.copy(accentFromWallpaper = value) }
     fun setWeatherWallpaper(value: Boolean) = updateSettings(soon = false) { it.copy(weatherWallpaper = value) }
+    fun setAppLocked(id: String, locked: Boolean) = updateSettings(soon = false) { it.copy(lockedApps = if (locked) it.lockedApps + id else it.lockedApps - id) }
+    fun setPhotoShuffle(value: Boolean) = updateSettings(soon = false) { it.copy(photoShuffle = value) }
+    fun setShuffleEvery(value: String) = updateSettings(soon = false) { it.copy(shuffleEvery = value) }
     /** Fold Duo: Home tells the model the icon look to draw (IconAppearance); a change draws every icon again. */
     fun applyIconAppearance(style: IconStyle, tint: Int, darkAuto: Boolean) {
         if (IconAppearance.update(style, tint, darkAuto)) reloadIcons()
@@ -2088,7 +2096,8 @@ internal fun encodeLauncherState(s: LauncherState): JSONObject {
         // The old switch is kept, so a backup restored in an earlier Folio still opens the same way.
         .put("ncSplit", s.ncLayout == NcLayout.FULL_SCREEN).put("shadeOverApps", s.shadeOverApps).put("shadePull", s.shadePull).put("shadePullTab", s.shadePullTab).put("pullTarget", s.pullTarget.name)
         .put("widgetStacks", JSONObject().apply { s.widgetStacks.forEach { (slot, ids) -> put(slot.toString(), JSONArray(ids)) } })
-        .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("coverIphone", s.coverIphone).put("iconDarkAutoFD", s.iconDarkAuto).put("accentFromWallpaperFD", s.accentFromWallpaper).put("weatherWallpaperFD", s.weatherWallpaper).put("addNewAppsToHome", s.addNewAppsToHome)
+        .put("stackRotate", s.stackRotate).put("railActivitiesUnderStatus", s.railActivities).put("islandIdle", s.islandIdle).put("coverIphone", s.coverIphone).put("iconDarkAutoFD", s.iconDarkAuto).put("accentFromWallpaperFD", s.accentFromWallpaper).put("weatherWallpaperFD", s.weatherWallpaper).put("lockedAppsFD", JSONArray(s.lockedApps.toList()))
+        .put("photoShuffleFD", s.photoShuffle).put("shuffleEveryFD", s.shuffleEvery).put("addNewAppsToHome", s.addNewAppsToHome)
         .put("layoutHistory", s.layoutHistory).put("dockRecentDots", s.dockRecentDots)
         .put("installedTweaks", JSONArray(s.installedTweaks.toList()))
         .put("folderColumnsFD", s.folderColumns).put("folderBackground", s.folderBackground.name)
@@ -2340,6 +2349,9 @@ internal fun decodeLauncherState(raw: String, legacyRaw: String?, dockMirror: St
         iconDarkAuto = j.optBoolean("iconDarkAutoFD", false),
         accentFromWallpaper = j.optBoolean("accentFromWallpaperFD", false),
         weatherWallpaper = j.optBoolean("weatherWallpaperFD", false),
+        lockedApps = j.optJSONArray("lockedAppsFD")?.let { a -> (0 until a.length()).map(a::getString).toSet() } ?: emptySet(),
+        photoShuffle = j.optBoolean("photoShuffleFD", false),
+        shuffleEvery = j.optString("shuffleEveryFD", "UNLOCK"),
         addNewAppsToHome = j.optBoolean("addNewAppsToHome", false),
         layoutHistory = j.optBoolean("layoutHistory", false), dockRecentDots = j.optBoolean("dockRecentDots", false),
         // Fold Duo: read from a key of its own, so a layout saved with Folio's Automatic starts at iOS's three columns.

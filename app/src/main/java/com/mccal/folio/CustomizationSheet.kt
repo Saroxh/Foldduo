@@ -417,16 +417,21 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         // Fold Duo: a third choice, the Weather wallpaper, drawn by Fold Duo like its own background.
                         val weatherPermission = androidx.activity.compose.rememberLauncherForActivityResult(
                             androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted -> WeatherRepository.setRefused(wallpaperContext, !granted) }
-                        val backgroundChoice = when { state.systemWallpaper -> "SYSTEM"; FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper -> "WEATHER"; else -> "FOLIO" }
-                        IosSegmented(listOfNotNull("SYSTEM" to stringResource(R.string.android_wallpaper), "FOLIO" to stringResource(R.string.folio_background),
-                            ("WEATHER" to stringResource(R.string.weather_wallpaper)).takeIf { FOLDDUO_WEATHER_WALLPAPER }),
+                        val backgroundChoice = when { state.systemWallpaper -> "SYSTEM"; FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper -> "WEATHER"
+                            FOLDDUO_PHOTO_SHUFFLE && state.photoShuffle -> "PHOTOS"; else -> "FOLIO" }
+                        // Fold Duo: four choices, so a menu rather than a segmented control.
+                        IosMenuRow(stringResource(R.string.wallpaper), listOfNotNull("SYSTEM" to stringResource(R.string.android_wallpaper), "FOLIO" to stringResource(R.string.folio_background),
+                            ("WEATHER" to stringResource(R.string.weather_wallpaper)).takeIf { FOLDDUO_WEATHER_WALLPAPER },
+                            ("PHOTOS" to stringResource(R.string.photo_shuffle)).takeIf { FOLDDUO_PHOTO_SHUFFLE }),
                             backgroundChoice, { choice ->
                                 val system = choice == "SYSTEM"
                                 model.setWeatherWallpaper(choice == "WEATHER")
+                                model.setPhotoShuffle(choice == "PHOTOS")
                                 if (system != state.systemWallpaper) { model.setSystemWallpaper(system); wallpaperContext.asActivity()?.applyWallpaperWindow(system) }
                                 if (choice == "WEATHER" && !WeatherRepository.hasPermission(wallpaperContext)) weatherPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
-                            }, Modifier.padding(vertical = FolioSpace.SNUG.dp), tag = "background-choice")
+                            }, tag = "background-choice")
                         if (backgroundChoice == "WEATHER") CardNote(stringResource(R.string.weather_wallpaper_note))
+                        if (backgroundChoice == "PHOTOS") PhotoShuffleSettings(state, model)
                         if (state.systemWallpaper) CardAction(stringResource(R.string.change_android_wallpaper), onClick = {
                             runCatching { wallpaperContext.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SET_WALLPAPER), wallpaperContext.getString(R.string.change_wallpaper))
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -437,7 +442,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                         CardNote(if (state.systemWallpaper) stringResource(R.string.uses_the_same_wallpaper_as_your_phone_s)
                             else stringResource(R.string.wallpaper_group_note))
                     }
-                    if (!state.systemWallpaper && !(FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper)) {
+                    if (!state.systemWallpaper && !(FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper) && !(FOLDDUO_PHOTO_SHUFFLE && state.photoShuffle)) {
                         BackgroundPicker(backgrounds)
                         (backgrounds.errorMessage ?: backgrounds.successMessage)?.let { message ->
                             TextButton(onClick = backgrounds::clearMessage, Modifier.fillMaxWidth().testTag("background-message")) { Text(message) }
@@ -4317,3 +4322,23 @@ private fun HapticSurfaceRows(state: LauncherState, model: LauncherModel) {
     }
 }
 
+
+/** Fold Duo: Photo Shuffle's photos and how often they change, under Settings › Wallpaper. */
+@Composable private fun PhotoShuffleSettings(state: LauncherState, model: LauncherModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val revision = PhotoShuffle.revision.intValue
+    val count = remember(revision) { PhotoShuffle.photos(context).size }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(PhotoShuffle.MAX_PHOTOS)) { uris ->
+        if (uris.isNotEmpty()) scope.launch { PhotoShuffle.replace(context.applicationContext, uris) }
+    }
+    IosActionRow(if (count == 0) stringResource(R.string.photo_shuffle_choose) else pluralStringResource(R.plurals.photo_shuffle_change, count, count), "photo-shuffle-choose") {
+        pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+    IosMenuRow(stringResource(R.string.photo_shuffle_every), listOf("UNLOCK" to stringResource(R.string.photo_shuffle_unlock),
+        "HOUR" to stringResource(R.string.photo_shuffle_hour), "DAY" to stringResource(R.string.photo_shuffle_day)),
+        state.shuffleEvery, model::setShuffleEvery, tag = "photo-shuffle-every")
+    if (count > 1) IosActionRow(stringResource(R.string.photo_shuffle_next), "photo-shuffle-next") { PhotoShuffle.next(context.applicationContext) }
+    CardNote(stringResource(R.string.photo_shuffle_note))
+}
