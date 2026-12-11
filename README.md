@@ -38,6 +38,7 @@ inner screen.
 - **Today View on the left:** the page left of Home is iOS's Today View instead of Google Discover, with no compass button.
 - **Swap places:** dropping an app on another one swaps the two; nothing else on the page shifts.
 - **App drawer:** the App Library is Android's app list, a grid of icons grouped by category (Social, Games, Utilities…), A to Z within each, with search on top.
+- **Bluetooth batteries on the Side Bar:** under the phone's status, a small ring with the charge of each connected device that reports one (earbuds, a watch), up to two.
 - **Side-key island:** an upright island on the right edge by the fingerprint sensor, shown only while a live activity
   runs (Settings › Status › Live Activities by the Side Key): music, calls, timers, and trips in maps, transit and ride apps
   (turn arrow and distance). A tap opens it, a tap on the open island opens its app, a tap elsewhere closes it.
