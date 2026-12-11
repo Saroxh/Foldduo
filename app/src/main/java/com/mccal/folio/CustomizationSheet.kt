@@ -663,7 +663,7 @@ internal fun CustomizationSheet(state: LauncherState, initiallyWide: Boolean, mo
                             Row(Modifier.fillMaxWidth().padding(vertical = FolioSpace.SMALL.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 IconAppearance.tints.forEach { tint ->
                                     Box(Modifier.size(32.dp).clip(CircleShape).background(Color(tint))
-                                        .border(if (tint == state.iconTint) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                        .border(if (tint == state.iosIconTint) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
                                         .clickable(onClickLabel = stringResource(R.string.icon_appearance_tinted)) { model.setIconAppearance("TINTED", tint) }
                                         .testTag("icon-tint-${Integer.toHexString(tint)}"))
                                 }
