@@ -445,6 +445,8 @@ class MainActivity : ComponentActivity() {
                     if (locked) model.setAppLocked(app.id, true) else unlockApp(app) { model.setAppLocked(app.id, false) }
                 } else null),
                 LocalOpenBeside provides (if (FOLDDUO_OPEN_BESIDE) ({ app: AppEntry -> startBeside(app) }) else null),
+                LocalTintedLook provides (if (FOLDDUO_TINTED_WIDGETS && state.iconStyle == IconStyle.TINTED && IconAppearance.bakes(IconStyle.TINTED))
+                    androidx.compose.ui.graphics.Color(iconTint) else null),
                 LocalFoldDuoAccent provides (if (state.accentFromWallpaper) wallpaperIconTint(wallpaperTone)?.let { androidx.compose.ui.graphics.Color(it) } else null),
                 LocalIconLook provides IconLook(state.iconStyle, androidx.compose.ui.graphics.Color(iconTint), state.iconShape, state.iconPack, privateBadgeStyle(state.badgeStyle, privateView), state.badgeColor, state.liveIcons, state.liveIconLook, state.badgeLook, state.badgeSize),
                 LocalFocusLock provides FocusPages.lock(savedState),

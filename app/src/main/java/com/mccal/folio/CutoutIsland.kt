@@ -1004,6 +1004,8 @@ internal fun ExpandedCardContent(activity: IslandActivity, onOpen: () -> Unit) {
                 }
             }
             is IslandActivity.Call -> CallButtons(activity)
+            // Fold Duo: a trip's progress, like iPhone's Maps activity: a blue line from where you were to where you're going.
+            is IslandActivity.Navigation -> activity.progress?.let { TripProgress(it) }
             else -> Unit
         }
     }
@@ -1114,3 +1116,20 @@ private const val ISLAND_CAMERA_MARGIN = 5f
 /** The least the island reaches past the camera's top edge. */
 private const val ISLAND_CAMERA_MIN_OVERLAP = 2f
 private const val ISLAND_MIN_HEIGHT = 34f
+
+/** Fold Duo: a trip's progress: a blue line over a grey one, a blue dot where you are and a grey one at the end, as on iPhone. */
+@Composable
+internal fun TripProgress(fraction: Float) {
+    val blue = Color(0xFF0A84FF)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(18.dp).testTag("trip-progress")) {
+        val dot = 16.dp
+        val travel = maxWidth - dot
+        Box(Modifier.align(Alignment.CenterStart).padding(horizontal = dot / 2).fillMaxWidth().height(5.dp)
+            .clip(RoundedCornerShape(3.dp)).background(IslandInk.copy(alpha = .22f)))
+        Box(Modifier.align(Alignment.CenterStart).padding(start = dot / 2).width(travel * fraction).height(5.dp)
+            .clip(RoundedCornerShape(3.dp)).background(blue))
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = 2.dp).size(10.dp).clip(CircleShape).background(IslandInk.copy(alpha = .55f)))
+        Box(Modifier.align(Alignment.CenterStart).offset(x = travel * fraction).size(dot).clip(CircleShape).background(Color.White).padding(2.dp)
+            .clip(CircleShape).background(blue))
+    }
+}

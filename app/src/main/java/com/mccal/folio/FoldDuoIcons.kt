@@ -11,6 +11,7 @@ import android.graphics.Shader
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import androidx.compose.ui.graphics.asComposeRenderEffect
 
 /**
  * Fold Duo: Folio's Dark and Tinted icon styles (Settings › Icons) drawn the iOS 18 way. Dark puts the artwork on a
@@ -224,3 +225,28 @@ internal val LocalOpenBeside = androidx.compose.runtime.staticCompositionLocalOf
 /** Fold Duo: the locked apps and the way to lock or unlock one, for an app's menu (provided by MainActivity). */
 internal class AppLockAccess(val locked: Set<String>, val set: (AppEntry, Boolean) -> Unit)
 internal val LocalAppLock = androidx.compose.runtime.staticCompositionLocalOf<AppLockAccess?> { null }
+
+/**
+ * Fold Duo: the tint when Home's icons are Tinted (drawn the iOS way), or null. Widgets and folders on Home follow it, as
+ * iOS 18 tints its widgets with its icons.
+ */
+internal val LocalTintedLook = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.graphics.Color?> { null }
+
+/** Fold Duo: the deep shade of [tint] a Tinted widget or folder sits on. */
+internal fun tintedDeep(tint: androidx.compose.ui.graphics.Color) = androidx.compose.ui.graphics.lerp(tint, androidx.compose.ui.graphics.Color.Black, .62f)
+
+/** Fold Duo: the pale shade of [tint] a Tinted widget's text and symbols take. */
+internal fun tintedPale(tint: androidx.compose.ui.graphics.Color) = androidx.compose.ui.graphics.lerp(tint, androidx.compose.ui.graphics.Color.White, .74f)
+
+/**
+ * Fold Duo: a Tinted widget's colors, applied to everything drawn in it: lightness mapped from a deep shade of the tint up to
+ * a pale one, as iOS 18 does with tinted widgets (Android 12+ render effect, so third-party widgets follow too).
+ */
+internal fun tintedWidgetEffect(tint: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.RenderEffect {
+    val dark = androidx.compose.ui.graphics.lerp(tint, androidx.compose.ui.graphics.Color.Black, .45f)
+    val light = tintedPale(tint)
+    val l = floatArrayOf(.2126f, .7152f, .0722f)
+    fun row(d: Float, li: Float): FloatArray { val span = (li - d) * 255f; return floatArrayOf(l[0] * span / 255f, l[1] * span / 255f, l[2] * span / 255f, 0f, d * 255f) }
+    val matrix = android.graphics.ColorMatrix(row(dark.red, light.red) + row(dark.green, light.green) + row(dark.blue, light.blue) + floatArrayOf(0f, 0f, 0f, 1f, 0f))
+    return android.graphics.RenderEffect.createColorFilterEffect(android.graphics.ColorMatrixColorFilter(matrix)).asComposeRenderEffect()
+}

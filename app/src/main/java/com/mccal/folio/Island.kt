@@ -126,7 +126,9 @@ sealed interface IslandActivity {
      * puts in its notification: Google Maps' turn arrow, a line's badge in Transit. [eta] is its small line (arrival time).
      */
     data class Navigation(override val packageName: String, override val title: String, val subtitle: String?,
-        override val icon: Bitmap?, val key: String, val maneuver: Bitmap? = null, val eta: String? = null) : IslandActivity
+        override val icon: Bitmap?, val key: String, val maneuver: Bitmap? = null, val eta: String? = null,
+        /** Fold Duo: how far along the trip is (0..1), when the app's notification carries a progress bar. */
+        val progress: Float? = null) : IslandActivity
 }
 
 /** Short-lived system moments the island briefly shows, like iPhone's Dynamic Island. */
@@ -436,7 +438,9 @@ class IslandListenerService : NotificationListenerService() {
             return IslandActivity.Navigation(sbn.packageName, title(sbn) ?: getString(R.string.island_navigating),
                 extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(), appIcon(sbn.packageName), sbn.key,
                 maneuver = runCatching { n.getLargeIcon()?.loadDrawable(this)?.toBitmap(96, 96) }.getOrNull(),
-                eta = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.takeIf { it.isNotBlank() })
+                eta = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.takeIf { it.isNotBlank() },
+                progress = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0).takeIf { it > 0 && !extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE) }
+                    ?.let { max -> (extras.getInt(Notification.EXTRA_PROGRESS, 0).toFloat() / max).coerceIn(0f, 1f) })
         }
         ongoing.firstOrNull { it.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) }?.let { sbn ->
             val n = sbn.notification

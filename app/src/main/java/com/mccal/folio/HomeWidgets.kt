@@ -190,7 +190,12 @@ internal fun ExpandedCard(onClick: () -> Unit) {
 internal fun WidgetSlot(id: Int, slot: Int, controller: WidgetController, modifier: Modifier, onAdd: () -> Unit, fallback: @Composable () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var restoreMessage by remember(slot) { mutableStateOf<String?>(null) }
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(FolioRadius.PANEL.dp)).testTag("widget-slot-$slot")) {
+    // Fold Duo: with Tinted icons, the widget takes the tint too: a deep shade behind it, everything in it in the tint's shades.
+    val tinted = LocalTintedLook.current
+    val tintEffect = remember(tinted) { tinted?.let(::tintedWidgetEffect) }
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(FolioRadius.PANEL.dp))
+        .then(if (tinted != null) Modifier.background(tintedDeep(tinted).copy(alpha = .62f)).graphicsLayer { renderEffect = tintEffect } else Modifier)
+        .testTag("widget-slot-$slot")) {
         val displayedContentSize = WidgetContentSize(maxWidth.value, maxHeight.value)
         if (id == NEEDS_BINDING_WIDGET) {
             val restore = controller.restoreDescriptor(slot)

@@ -363,8 +363,11 @@ internal fun FolderTile(folder: FolderEntry, apps: Map<String, AppEntry>, size: 
             val total = if (look.badges == BadgeStyle.OFF) 0 else keys.sumOf { counts[it] ?: 0 }
             // One app with a count Folio cannot trust makes the folder's total just as unsure.
             val folderBadge = badgeShape(look.badges, keys.any { it in dots && (counts[it] ?: 0) > 0 })
+            // Fold Duo: with Tinted icons, a folder of its own color keeps it; the others take a glass in the tint's deep shade.
+            val tintedLook = LocalTintedLook.current
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape((size * .24f).dp))
-                .background(tint?.copy(alpha = .78f) ?: Glass.copy(alpha = .72f)).border(1.dp, Color.White.copy(alpha = .55f), RoundedCornerShape((size * .24f).dp))
+                .background(tint?.copy(alpha = .78f) ?: tintedLook?.let { tintedDeep(it).copy(alpha = .58f) } ?: Glass.copy(alpha = .72f))
+                .border(1.dp, tintedLook?.let { tintedPale(it).copy(alpha = .32f) } ?: Color.White.copy(alpha = .55f), RoundedCornerShape((size * .24f).dp))
                 .testTag("folder-drop-${folder.id}")) {
             FolderPreviewGrid(folder.appIds, apps, size)
             }

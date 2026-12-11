@@ -128,3 +128,6 @@ internal const val FOLDDUO_DRAWER_INDEX = true
 
 /** Fold Duo: the Side Bar's status shows the weather under the time. */
 internal const val FOLDDUO_RAIL_WEATHER = true
+
+/** Fold Duo: with Tinted icons, Home's widgets and folders take the tint too, as on iOS 18. */
+internal const val FOLDDUO_TINTED_WIDGETS = true
