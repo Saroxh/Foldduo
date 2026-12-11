@@ -411,9 +411,15 @@ class MainActivity : ComponentActivity() {
             val reduceMotion = reduceMotionState.value || state.reduceMotion || PowerLook.stills(savedState, powerFlagsOn)
             // While Duo Fold Live's animation is on, Folio's own fold effect and stay-awake helper step aside (DuoFoldLiveLink).
             val duoFoldLive by DuoFoldLiveLink.rememberActive()
-            val iconTint = if (state.iconTintFromWallpaper || state.accentFromWallpaper) wallpaperIconTint(wallpaperTone)?.toLong()?.and(0xFFFFFFFFL) ?: state.iconTint else state.iconTint
-            // Fold Duo: Dark and Tinted icons are drawn once as they load, iOS 18 style (IconAppearance), from this look.
-            androidx.compose.runtime.LaunchedEffect(state.iconStyle, iconTint, state.iconDarkAuto) {
+            val followsWallpaper = state.iconTintFromWallpaper || state.accentFromWallpaper
+            val wallpaperTint = if (followsWallpaper) wallpaperIconTint(wallpaperTone) else null
+            // Fold Duo: while the wallpaper's colors are still being read (a start, a fold), its last tint stands in rather
+            // than the stored swatch color, which made icons flash another color and stay that way.
+            val iconTint = if (followsWallpaper) (wallpaperTint ?: model.lastIconTint())?.toLong()?.and(0xFFFFFFFFL) ?: state.iconTint else state.iconTint
+            // Fold Duo: Dark and Tinted icons are drawn once as they load, iOS 18 style (IconAppearance), from this look; never
+            // from a wallpaper whose colors aren't known yet.
+            androidx.compose.runtime.LaunchedEffect(state.iconStyle, iconTint, state.iconDarkAuto, followsWallpaper && wallpaperTint == null) {
+                if (followsWallpaper && wallpaperTint == null) return@LaunchedEffect
                 model.applyIconAppearance(state.iconStyle, iconTint.toInt(), state.iconDarkAuto)
             }
             androidx.compose.runtime.CompositionLocalProvider(
@@ -974,9 +980,10 @@ class MainActivity : ComponentActivity() {
         if (!personal) { launchUnlocked(second, null); return }
         RecentApps.record(this, first.id); RecentApps.record(this, second.id)
         runCatching {
+            // A quick fade into the stand-in, which shows Home's own background, so the split reads as one movement.
             startActivity(Intent(this, SplitLaunchActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(SplitLaunchActivity.EXTRA_FIRST, first.component).putExtra(SplitLaunchActivity.EXTRA_SECOND, second.component))
-            openedAppFromHome = true; homeZoomIn.intValue++
+                .putExtra(SplitLaunchActivity.EXTRA_FIRST, first.component).putExtra(SplitLaunchActivity.EXTRA_SECOND, second.component),
+                android.app.ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle())
         }.onFailure { launchUnlocked(second, null) }
     }
 

@@ -1301,6 +1301,8 @@ class LauncherModel(application: Application, private val readOnly: Boolean) : A
     fun setPhotoShuffle(value: Boolean) = updateSettings(soon = false) { it.copy(photoShuffle = value) }
     fun setShuffleEvery(value: String) = updateSettings(soon = false) { it.copy(shuffleEvery = value) }
     /** Fold Duo: Home tells the model the icon look to draw (IconAppearance); a change draws every icon again. */
+    /** Fold Duo: the tint Home last drew Tinted icons with, or null before the first time. */
+    fun lastIconTint(): Int? = prefs.takeIf { it.contains(ICON_TINT_SHOWN) }?.getInt(ICON_TINT_SHOWN, 0)
     fun applyIconAppearance(style: IconStyle, tint: Int, darkAuto: Boolean) {
         prefs.edit().putInt(ICON_TINT_SHOWN, tint).apply()
         if (IconAppearance.update(style, tint, darkAuto)) reloadIcons()

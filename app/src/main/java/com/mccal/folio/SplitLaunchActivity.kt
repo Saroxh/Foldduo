@@ -27,7 +27,13 @@ class SplitLaunchActivity : Activity() {
         super.onCreate(savedInstanceState)
         first = intent.getParcelableExtra(EXTRA_FIRST, ComponentName::class.java)
         second = intent.getParcelableExtra(EXTRA_SECOND, ComponentName::class.java)
-        if (first == null || second == null || savedInstanceState != null) { done = true; finishAndRemoveTask() }
+        if (first == null || second == null || savedInstanceState != null) { done = true; finishAndRemoveTask(); return }
+        // Home's own background, rather than a black window, for the moment this half waits: the split reads as Home making room.
+        setContentView(android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            val picture = LauncherBackgroundCache.bitmap?.takeUnless { it.isRecycled }
+            if (picture != null) setImageBitmap(picture) else setBackgroundColor(android.graphics.Color.BLACK)
+        })
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -35,7 +41,7 @@ class SplitLaunchActivity : Activity() {
         if (!hasFocus || asked || done) return
         asked = true
         val target = second ?: return openFirstAndLeave()
-        val opened = runCatching { startActivity(launch(target).addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)) }.isSuccess
+        val opened = runCatching { startActivity(launch(target).addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT), fade()) }.isSuccess
         if (!opened) return openFirstAndLeave()
         // Already split (Android split this window when it opened)? Then on at once; otherwise wait for the split.
         if (isInMultiWindowMode) handler.postDelayed(giveUp, SPLIT_SETTLE_MS) else handler.postDelayed(giveUp, SPLIT_WAIT_MS)
@@ -69,11 +75,13 @@ class SplitLaunchActivity : Activity() {
         if (done) return
         done = true
         handler.removeCallbacks(giveUp)
-        first?.let { component -> runCatching { startActivity(launch(component)) } }
+        first?.let { component -> runCatching { startActivity(launch(component), fade()) } }
         finishAndRemoveTask()
     }
 
     override fun onDestroy() { handler.removeCallbacks(giveUp); super.onDestroy() }
+
+    private fun fade() = android.app.ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
 
     private fun launch(component: ComponentName) = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         .setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -82,7 +90,7 @@ class SplitLaunchActivity : Activity() {
         const val EXTRA_FIRST = "foldduo.split.first"
         const val EXTRA_SECOND = "foldduo.split.second"
         /** After the split forms, a moment for it to settle before the first app goes into this half. */
-        private const val SPLIT_SETTLE_MS = 250L
+        private const val SPLIT_SETTLE_MS = 120L
         /** How long to wait for a split before giving up and opening the first app alone. */
         private const val SPLIT_WAIT_MS = 900L
         /** After the gestures service splits the screen, the moment it takes before the other half can take an app. */
