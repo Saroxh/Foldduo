@@ -134,7 +134,7 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
     AnimatedVisibility(activity != null && !transient,
         enter = if (reduceMotion) fadeIn() else fadeIn() + scaleIn(initialScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT)),
         exit = if (reduceMotion) fadeOut() else fadeOut() + scaleOut(targetScale = .3f, transformOrigin = TransformOrigin(1f, SIDE_KEY_HEIGHT))) {
-        islandLive?.let { live -> key(swapped != null, live.packageName) {
+        islandLive?.let { live -> key(live.packageName) {
             VerticalIsland(IslandContent.Live(live), anchor, side = 1, windowWidth = windowWidth, windowHeight = windowHeight,
                 onOpen = onOpen, onMessage = {}, onShape = { top, bottom, width, open ->
                     val next = IslandShape(top, bottom, width, open)
@@ -246,14 +246,18 @@ private fun SecondBubble(visible: Boolean, topPx: Int, width: androidx.compose.u
     }
     val f = progress.value
     if (f <= .001f && !visible) return
+    // The island grows and shrinks with what it holds (a trip's distance appearing, say). Following its end straight away
+    // made the circle jump; it slides to its new place instead.
+    val top by androidx.compose.animation.core.animateFloatAsState(topPx.toFloat(),
+        androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 700f), label = "second circle")
     val wPx = with(density) { width.toPx() }
     val r = wPx / 2f
     val gap = with(density) { SECOND_GAP_DP.dp.toPx() }
     val edge = with(density) { 6.dp.toPx() }
-    val islandBottom = topPx - gap
+    val islandBottom = top - gap
     // The circle's center: from just inside the island's end to its own place below.
     val startCy = islandBottom - r * .35f
-    val endCy = topPx + r
+    val endCy = top + r
     val cy = startCy + (endCy - startCy) * f
     Box(Modifier.fillMaxSize()) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {

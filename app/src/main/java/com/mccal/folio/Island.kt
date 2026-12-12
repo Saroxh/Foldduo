@@ -444,13 +444,22 @@ class IslandListenerService : NotificationListenerService() {
         }
         // Fold Duo: navigation, and trips in maps, transit and ride apps (Transit, Citymapper, Uber…), which don't all mark
         // their notification as navigation; Android 16's Live Updates (promoted ongoing notifications) count too.
-        ongoing.firstOrNull { tripNotification(it) }?.let { sbn ->
+        // Fold Duo: the one already on the island stays on it while it lasts. An app in the middle of a trip posts several
+        // notifications that keep being updated, so picking the newest each pass made the island swap between them twice a
+        // second — the pill kept growing and shrinking as one carried the distance and the other did not.
+        val shownKey = (mutable.value as? IslandActivity.Navigation)?.key
+        val trips = ongoing.filter { tripNotification(it) }
+        (trips.firstOrNull { it.key == shownKey } ?: trips.firstOrNull())?.let { sbn ->
             val n = sbn.notification
             val extras = n.extras
+            val before = (mutable.value as? IslandActivity.Navigation)?.takeIf { it.key == sbn.key }
+            // An update that leaves one of these out keeps the one before it, so nothing blinks out between two updates.
+            val subtitle = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() } ?: before?.subtitle
+            val eta = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.takeIf { it.isNotBlank() } ?: before?.eta
             return IslandActivity.Navigation(sbn.packageName, title(sbn) ?: getString(R.string.island_navigating),
-                extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(), appIcon(sbn.packageName), sbn.key,
-                maneuver = runCatching { n.getLargeIcon()?.loadDrawable(this)?.toBitmap(96, 96) }.getOrNull(),
-                eta = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.takeIf { it.isNotBlank() },
+                subtitle, appIcon(sbn.packageName), sbn.key,
+                maneuver = runCatching { n.getLargeIcon()?.loadDrawable(this)?.toBitmap(96, 96) }.getOrNull() ?: before?.maneuver,
+                eta = eta,
                 progress = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0).takeIf { it > 0 && !extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE) }
                     ?.let { max -> (extras.getInt(Notification.EXTRA_PROGRESS, 0).toFloat() / max).coerceIn(0f, 1f) })
         }
