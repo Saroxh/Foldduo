@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +36,11 @@ import java.time.LocalDate
 internal object PhotoShuffle {
     /** Moves whenever the photos or the one shown change, so Home reads the picture again. */
     val revision = mutableIntStateOf(0)
+    /**
+     * Whether Home is drawing a shuffled photo right now, set by [PhotoShuffleWallpaper] while it is on screen. Liquid
+     * Glass's edge runs outside Compose and has to know which picture Home shows, or it bends the saved one instead.
+     */
+    @Volatile var showing = false
     private const val PREFS = "photo_shuffle"
     private const val INDEX = "index"
     private const val CHANGED = "changedAt"
@@ -123,6 +129,9 @@ internal fun photoShuffleTone(): WallpaperTone {
 @Composable
 internal fun PhotoShuffleWallpaper(every: String, modifier: Modifier = Modifier, scrim: HomeScrim = HomeScrim.None) {
     val context = LocalContext.current.applicationContext
+    // While this is what Home shows, Liquid Glass's edge bends this photo and not the one saved as Fold Duo's background.
+    DisposableEffect(Unit) { PhotoShuffle.showing = true; PhotoShuffle.revision.intValue++
+        onDispose { PhotoShuffle.showing = false; PhotoShuffle.revision.intValue++ } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(every) {
         if (every == "UNLOCK") return@LaunchedEffect

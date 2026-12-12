@@ -434,7 +434,8 @@ class MainActivity : ComponentActivity() {
                 LocalWallpaperTone provides wallpaperTone,
                 LocalGlassLook provides GlassLook(state.widgetGlass, state.glassOutline),
                 // Android's wallpaper behind Home leaves Liquid Glass nothing of Folio's to bend, so Home's elements see it as off (LiquidGlass.behind).
-                LocalLiquidGlass provides (LiquidGlassPeek.value ?: state.liquidGlass).behind(state.systemWallpaper && this@MainActivity.showsWallpaper),
+                LocalLiquidGlass provides (LiquidGlassPeek.value ?: state.liquidGlass).behind(state.systemWallpaper && this@MainActivity.showsWallpaper)
+                    .behindWeather(FOLDDUO_WEATHER_WALLPAPER && state.weatherWallpaper && !state.systemWallpaper),
                 LocalSolidGlass provides solidGlass,
                 LocalSettingsLook provides settingsLook,
                 LocalPowerLookOn provides (settingsLook != null),

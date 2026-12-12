@@ -101,10 +101,13 @@ internal object LiquidGlassWallpaper {
     /** Folio's own background, drawn once for the whole screen and shared by every glass element (hardware bitmap, reduced size). */
     @Synchronized
     fun folioBackground(context: Context, width: Int, height: Int, dark: Boolean): Bitmap? {
-        if (!launcherBackgroundEnabled(context)) { latest = null; return null }
-        val key = "$width x $height d$dark r${LauncherBackgroundCache.revision.intValue}"
+        // Fold Duo: with Photo Shuffle on, Home shows the shuffled photo, so the edge bends that one and follows it as it changes.
+        val shuffle = FOLDDUO_PHOTO_SHUFFLE && PhotoShuffle.showing
+        if (!shuffle && !launcherBackgroundEnabled(context)) { latest = null; return null }
+        val key = "$width x $height d$dark r${LauncherBackgroundCache.revision.intValue} s${if (shuffle) PhotoShuffle.revision.intValue else -1}"
         if (key == renderedKey) rendered?.let { return it }
-        val photo = loadLauncherBackground(context) ?: return null
+        val photo = (if (shuffle) PhotoShuffle.decodeCurrent(context) else null) ?: loadLauncherBackground(context)
+            ?: run { if (shuffle) latest = null; return null }
         val s = minOf(1f, BEND_PICTURE_PX / maxOf(width, height))
         val soft = draw(context, photo, (width * s).toInt().coerceAtLeast(1), (height * s).toInt().coerceAtLeast(1), dark)
         val hw = runCatching { soft.copy(Bitmap.Config.HARDWARE, false) }.getOrNull() ?: soft
@@ -122,10 +125,11 @@ internal object LiquidGlassWallpaper {
      */
     @Synchronized
     fun sample(context: Context, width: Int, height: Int, dark: Boolean): Bitmap? {
-        if (!launcherBackgroundEnabled(context) || width <= 0 || height <= 0) return null
-        val key = "$width x $height d$dark r${LauncherBackgroundCache.revision.intValue}"
+        val shuffle = FOLDDUO_PHOTO_SHUFFLE && PhotoShuffle.showing
+        if ((!shuffle && !launcherBackgroundEnabled(context)) || width <= 0 || height <= 0) return null
+        val key = "$width x $height d$dark r${LauncherBackgroundCache.revision.intValue} s${if (shuffle) PhotoShuffle.revision.intValue else -1}"
         if (key == sampleKey) sampled?.let { return it }
-        val photo = loadLauncherBackground(context) ?: return null
+        val photo = (if (shuffle) PhotoShuffle.decodeCurrent(context) else null) ?: loadLauncherBackground(context) ?: return null
         val s = COLOR_PICTURE_PX / maxOf(width, height)
         val soft = draw(context, photo, (width * s).toInt().coerceAtLeast(1), (height * s).toInt().coerceAtLeast(1), dark)
         sampled = soft
@@ -224,7 +228,7 @@ private fun liquidGlassOn(surface: LiquidSurface): Boolean {
     // Off is the common case and is decided first, before anything is read or remembered.
     if (!glass.on || !glass.uses(surface) || Build.VERSION.SDK_INT < 33) return false
     val context = LocalContext.current
-    val revision = LauncherBackgroundCache.revision.intValue
+    val revision = LauncherBackgroundCache.revision.intValue + PhotoShuffle.revision.intValue
     val hasPicture = remember(revision, context) { launcherBackgroundEnabled(context) }
     return liquidGlassShows(Build.VERSION.SDK_INT, glass.on, LocalSolidGlass.current, hasPicture)
 }
@@ -251,7 +255,7 @@ internal fun Modifier.liquidGlassRim(surface: LiquidSurface, cornerPx: Float, on
     val glass = LocalLiquidGlass.current
     val context = LocalContext.current
     val view = LocalView.current
-    val backgroundRevision = LauncherBackgroundCache.revision.intValue
+    val backgroundRevision = LauncherBackgroundCache.revision.intValue + PhotoShuffle.revision.intValue
     val isDark = LocalDuoPalette.current.dark
     val bounds = remember(view.width, view.height) { context.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds }
     val frame = LocalLiquidGlassFrame.current
