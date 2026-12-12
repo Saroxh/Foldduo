@@ -128,12 +128,6 @@ internal fun liquidGlassShows(sdk: Int, switchOn: Boolean, solidGlass: Boolean, 
  */
 internal fun LiquidGlass.behind(systemWallpaper: Boolean): LiquidGlass = if (systemWallpaper && on) copy(on = false) else this
 
-/**
- * Fold Duo: the same for the Weather wallpaper, whose sky is drawn live and never exists as a picture, so there is nothing
- * for the edge to bend; without this every edge would bend the photo saved before, which is not what is on screen. Photo
- * Shuffle is not here: its photo is a real one, and the edge bends it ([LiquidGlassWallpaper.folioBackground]).
- */
-internal fun LiquidGlass.behindWeather(weatherWallpaper: Boolean): LiquidGlass = if (weatherWallpaper && on) copy(on = false) else this
 
 /** Neutral gray, for a background Folio has no color for yet. */
 private val NO_COLOR = FolioColors.Value.Gray.toInt()

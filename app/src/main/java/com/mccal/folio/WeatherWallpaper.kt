@@ -1,11 +1,14 @@
 package com.mccal.folio
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -14,9 +17,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,9 +89,53 @@ internal fun weatherWallpaperTone(): WallpaperTone {
  * night, the sun or the moon and stars, drifting clouds, and falling rain or snow, lightly animated. It animates only while
  * Home is in front and motion is on; it draws in a layer of its own, so nothing else on Home redraws with it.
  */
+/**
+ * Fold Duo: the Weather sky as a still picture, for Liquid Glass. The sky is drawn live and animated, so there is no file
+ * for the edge to bend; without this it would bend the photo saved as Fold Duo's background, which is not what is on screen
+ * (brown edges on a blue sky). This draws the parts that do not move — the gradient, and the sun or the moon with its glow —
+ * which is all a rim reflects anyway.
+ */
+internal object WeatherSky {
+    /** Whether Home is drawing the Weather sky right now, set by [WeatherWallpaper] while it is on screen. */
+    @Volatile var showing = false
+        private set
+    @Volatile private var scene = WeatherScene.CLEAR
+    @Volatile private var day = true
+    /** Moves when the sky changes (the scene, day or night, or it comes and goes), so the edge draws it again. */
+    val revision = mutableIntStateOf(0)
+
+    fun show(scene: WeatherScene, day: Boolean) {
+        if (showing && scene == this.scene && day == this.day) return
+        this.scene = scene; this.day = day; showing = true; revision.intValue++
+    }
+
+    fun hide() { if (showing) { showing = false; revision.intValue++ } }
+
+    /** The still sky at this size, or null when Home is not showing it. */
+    fun picture(density: Float, width: Int, height: Int): Bitmap? {
+        if (!showing || width <= 0 || height <= 0) return null
+        val scene = scene; val day = day
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(android.graphics.Canvas(bitmap)),
+            Size(width.toFloat(), height.toFloat())) {
+            val (top, bottom) = weatherSky(scene, day)
+            drawRect(Brush.verticalGradient(listOf(top, bottom)))
+            when {
+                scene == WeatherScene.CLEAR && day -> sun(0f)
+                scene == WeatherScene.CLEAR || (scene == WeatherScene.CLOUDS && !day) -> moon()
+                scene == WeatherScene.CLOUDS -> sun(0f, dim = .6f)
+                else -> Unit
+            }
+        }
+        return bitmap
+    }
+}
+
 @Composable
 internal fun WeatherWallpaper(modifier: Modifier = Modifier, scrim: HomeScrim = HomeScrim.None) {
     val (scene, day) = rememberWeatherLook()
+    // While this is what Home shows, Liquid Glass's edge bends this sky instead of the photo saved as the background.
+    DisposableEffect(scene, day) { WeatherSky.show(scene, day); onDispose { WeatherSky.hide() } }
     val reduceMotion = LocalReduceMotion.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var seconds by remember { mutableFloatStateOf(0f) }
