@@ -402,18 +402,21 @@ class IslandListenerService : NotificationListenerService() {
     /** Fold Duo: a notification for a trip under way: navigation, a transit ride, a car on its way. */
     private fun tripNotification(sbn: StatusBarNotification): Boolean {
         val n = sbn.notification
+        // Fold Duo: a screen recording is never a trip, whatever it marks itself as; the island shows it by itself.
+        if (screenRecorder(sbn)) return false
         if (n.category == Notification.CATEGORY_NAVIGATION) return true
         // Media sessions, calls and timers have their own island; a download or upload is not a trip.
         if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || CallControls.isCall(n) || n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER)) return false
         if (n.category == Notification.CATEGORY_TRANSPORT || n.category == Notification.CATEGORY_PROGRESS) return false
         // Fold Duo: a Clock app's timer or stopwatch may be a Live Update too; it is a timer, not a trip.
         if (sbn.packageName in CLOCK_APPS) return false
-        // Fold Duo: the screen recorder's own notification (a Live Update on One UI) is not a trip; the island shows the
-        // recording by itself.
-        if (screenRecorder(sbn)) return false
         if (sbn.packageName in TRIP_APPS && n.extras.getCharSequence(Notification.EXTRA_TITLE) != null) return true
-        // Android 16 Live Updates (Notification.FLAG_PROMOTED_ONGOING).
-        return n.flags and FLAG_PROMOTED_ONGOING != 0 && n.extras.getCharSequence(Notification.EXTRA_TITLE) != null
+        // Android 16 Live Updates (Notification.FLAG_PROMOTED_ONGOING). Fold Duo: any app may send one for anything, so one
+        // counts as a trip only with a trip's own signs — an arrival time, or how far along it is.
+        if (n.flags and FLAG_PROMOTED_ONGOING == 0 || n.extras.getCharSequence(Notification.EXTRA_TITLE) == null) return false
+        val eta = n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.isNotBlank() == true
+        val progress = n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0
+        return eta || progress
     }
 
     /** Calls, navigation and timers outrank media, as on iPhone. */
@@ -797,13 +800,18 @@ data class IslandButton(val label: String, val intent: android.app.PendingIntent
 /** Fold Duo: the screen recorder's notification (Samsung's, Android's own in System UI). */
 private fun screenRecorder(sbn: StatusBarNotification): Boolean {
     val p = sbn.packageName
-    if (p in SCREEN_RECORDERS || "screenrecord" in p) return true
-    if (p != "android" && p != "com.android.systemui") return false
-    val words = listOfNotNull(sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE), sbn.notification.extras.getCharSequence(Notification.EXTRA_TEXT))
-        .joinToString(" ").lowercase()
-    return listOf("record", "enregistr").any { it in words }
+    if (p in SCREEN_RECORDERS || SCREEN_RECORDER_PACKAGE_WORDS.any { it in p }) return true
+    // Whatever the app, a notification that says it is recording is not a trip. Said in the languages Fold Duo ships.
+    val words = listOfNotNull(sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE),
+        sbn.notification.extras.getCharSequence(Notification.EXTRA_TEXT),
+        sbn.notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)).joinToString(" ").lowercase()
+    return SCREEN_RECORDER_WORDS.any { it in words }
 }
-private val SCREEN_RECORDERS = setOf("com.samsung.android.app.smartcapture", "com.sec.android.app.screenrecorder", "com.samsung.android.screenrecorder")
+private val SCREEN_RECORDERS = setOf("com.samsung.android.app.smartcapture", "com.sec.android.app.screenrecorder",
+    "com.samsung.android.screenrecorder", "com.samsung.android.game.gametools", "com.samsung.android.game.gamehome")
+private val SCREEN_RECORDER_PACKAGE_WORDS = listOf("screenrecord", "screenrecorder", "smartcapture", "screencast")
+private val SCREEN_RECORDER_WORDS = listOf("screen record", "recording screen", "screen capture", "enregistrement d", "enregistrement de l",
+    "grabación de pantalla", "bildschirmaufnahme", "registrazione schermo", "gravação de ecrã", "gravação de tela")
 
 private val CLOCK_APPS = setOf("com.sec.android.app.clockpackage", "com.google.android.deskclock", "com.android.deskclock")
 
