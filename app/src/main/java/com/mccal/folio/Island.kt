@@ -525,7 +525,18 @@ class IslandListenerService : NotificationListenerService() {
     /** What a notification's own layout shows: a ticking chronometer (as a wall-clock base, counting down) or a time as text. */
     private class ClockLayout(val chronometer: Pair<Long, Boolean>?, val text: String?)
 
+    /** The last layout read, kept for a moment: inflating a notification's own views is costly and it is read every pass. */
+    private var clockLayoutCache: Triple<String, Long, ClockLayout?>? = null
+
     private fun clockLayout(sbn: StatusBarNotification): ClockLayout? {
+        val now = android.os.SystemClock.uptimeMillis()
+        clockLayoutCache?.let { (key, at, layout) -> if (key == sbn.key && now - at < CLOCK_LAYOUT_CACHE_MS) return layout }
+        val layout = readClockLayout(sbn)
+        clockLayoutCache = Triple(sbn.key, now, layout)
+        return layout
+    }
+
+    private fun readClockLayout(sbn: StatusBarNotification): ClockLayout? {
         val n = sbn.notification
         @Suppress("DEPRECATION")
         val views = listOfNotNull(n.contentView, n.bigContentView, n.headsUpContentView).ifEmpty { return null }
@@ -727,6 +738,12 @@ class IslandListenerService : NotificationListenerService() {
             notificationsMutable.value = emptyList()
         }
         private const val PUBLISH_COALESCE_MS = 120L
+
+        /**
+         * How long a Clock app's inflated layout is kept. A running timer's chronometer counts on its own from the moment it
+         * started, so the island does not need it read again; a paused one's time does not move either.
+         */
+        private const val CLOCK_LAYOUT_CACHE_MS = 2_000L
         private val iconCache = android.util.LruCache<String, Bitmap>(64)
         private val artCache = android.util.LruCache<String, Bitmap>(8)
         /** When each app's playback was first seen paused, so a forgotten session doesn't sit in the island forever. */

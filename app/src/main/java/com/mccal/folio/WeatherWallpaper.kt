@@ -137,15 +137,24 @@ internal fun WeatherWallpaper(modifier: Modifier = Modifier, scrim: HomeScrim = 
     // While this is what Home shows, Liquid Glass's edge bends this sky instead of the photo saved as the background.
     DisposableEffect(scene, day) { WeatherSky.show(scene, day); onDispose { WeatherSky.hide() } }
     val reduceMotion = LocalReduceMotion.current
+    val covered = LocalHomeCovered.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var seconds by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(reduceMotion) {
-        if (reduceMotion) return@LaunchedEffect
+    LaunchedEffect(reduceMotion, covered) {
+        // Nothing to animate while it stands still, or while something covers Home and the sky cannot be seen.
+        if (reduceMotion || covered) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             launch {
                 val start = androidx.compose.runtime.withFrameNanos { it }
                 val base = seconds
-                while (true) androidx.compose.runtime.withFrameNanos { seconds = base + (it - start) / 1_000_000_000f }
+                var last = start
+                // Clouds drift and rain falls slowly, so the whole sky is redrawn at WEATHER_FPS rather than at every frame
+                // of a 120 Hz screen: the same to the eye, a quarter of the drawing.
+                while (true) androidx.compose.runtime.withFrameNanos { now ->
+                    if (now - last < 1_000_000_000L / WEATHER_FPS) return@withFrameNanos
+                    last = now
+                    seconds = base + (now - start) / 1_000_000_000f
+                }
             }
         }
     }
@@ -253,4 +262,7 @@ private fun DrawScope.lightning(t: Float) {
 }
 
 /** How many raindrops, snowflakes and stars the Weather wallpaper keeps. */
+/** How many times a second the sky is redrawn. Enough for drifting clouds and falling rain, far below a 120 Hz screen. */
+private const val WEATHER_FPS = 24L
+
 private const val WEATHER_PARTICLES = 140
