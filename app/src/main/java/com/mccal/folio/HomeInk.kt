@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -181,6 +182,9 @@ internal data class WallpaperTone(val prefersDarkText: Boolean = false, val prim
 
 internal val LocalWallpaperTone = staticCompositionLocalOf { WallpaperTone() }
 
+/** How wide the Weather sky is drawn when its tone is read: enough for its colors, small enough to be quick. */
+private const val TONE_PICTURE_PX = 96
+
 /**
  * The tone of the flat surface Home draws when there is no picture ([FLAT_BACKGROUND_LIGHT], [FLAT_BACKGROUND_DARK]): dark ink on
  * the light one, white on the dark one. Automatic ink follows it, as it follows a picture's tone (27 Oct sweep, F03: white labels
@@ -263,13 +267,20 @@ internal fun rememberWallpaperTone(systemWallpaper: Boolean, darkAppearance: Boo
         androidx.lifecycle.compose.LifecycleResumeEffect(manager) { refresh(); onPauseOrDispose { } }
         return tone
     }
-    val revision = LauncherBackgroundCache.revision.intValue
+    // Fold Duo: the tone comes from what Home actually shows, so automatic ink, tinted glass and tinted icons follow the
+    // Weather sky and Photo Shuffle too. Reading the saved photo instead left Home's ink set by a picture nobody could see.
+    val revision = LauncherBackgroundCache.revision.intValue + PhotoShuffle.revision.intValue + WeatherSky.revision.intValue
+    val density = LocalDensity.current.density
     // No picture: Home draws a flat surface, light in light appearance, so the first frame already has the right ink.
     val flat = flatBackgroundTone(darkAppearance)
-    val none = remember(revision, context) { !launcherBackgroundEnabled(context) }
+    val none = remember(revision, context) {
+        !launcherBackgroundEnabled(context) && !(FOLDDUO_PHOTO_SHUFFLE && PhotoShuffle.showing) && !(FOLDDUO_WEATHER_WALLPAPER && WeatherSky.showing)
+    }
     val tone by produceState(if (none) flat else WallpaperTone(), revision, darkAppearance) {
         value = withContext(Dispatchers.Default) {
-            val photo = loadLauncherBackground(context)?.takeUnless { it.isRecycled } ?: return@withContext flat
+            val sky = if (!FOLDDUO_WEATHER_WALLPAPER) null else WeatherSky.picture(density, TONE_PICTURE_PX, TONE_PICTURE_PX * 2)
+            val shuffle = if (sky != null || !FOLDDUO_PHOTO_SHUFFLE || !PhotoShuffle.showing) null else PhotoShuffle.decodeCurrent(context)
+            val photo = (sky ?: shuffle ?: loadLauncherBackground(context))?.takeUnless { it.isRecycled } ?: return@withContext flat
             runCatching { WallpaperColors.fromBitmap(photo).tone() }.getOrDefault(WallpaperTone())
         }
     }

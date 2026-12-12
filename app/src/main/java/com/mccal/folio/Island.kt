@@ -314,6 +314,7 @@ class IslandListenerService : NotificationListenerService() {
         val ongoing = runCatching { currentOngoing() }.getOrNull()
         timerMutable.value = (ongoing as? IslandActivity.Timer) ?: runCatching { currentTimer() }.getOrNull()
         mutable.value = ongoing ?: media ?: runCatching { currentProgress() }.getOrNull()
+        recorderMutable.value = runCatching { currentRecorder() }.getOrNull()
         notificationsMutable.value = runCatching { currentNotifications() }.getOrDefault(emptyList())
         runCatching { rememberMessageChannels() }
     }
@@ -417,6 +418,23 @@ class IslandListenerService : NotificationListenerService() {
         val eta = n.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.isNotBlank() == true
         val progress = n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0
         return eta || progress
+    }
+
+    /**
+     * Fold Duo: the screen recorder's own notification as a timer, so the island's red circle can be opened and its Stop and
+     * Pause buttons reached. It is published on its own and never enters the island's own choice, where the recording already
+     * has its circle.
+     */
+    private fun currentRecorder(): IslandActivity.Timer? {
+        val sbn = runCatching { activeNotifications }.getOrNull().orEmpty()
+            .filter { it.isOngoing && it.packageName != packageName && screenRecorder(it) }.maxByOrNull { it.postTime } ?: return null
+        val n = sbn.notification
+        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.takeIf { it.isNotBlank() } ?: appLabel(sbn.packageName)
+        return if (n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+            IslandActivity.Timer(sbn.packageName, title, appIcon(sbn.packageName), n.`when`,
+                n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN), sbn.key, actions = islandActions(n))
+        else IslandActivity.Timer(sbn.packageName, title, appIcon(sbn.packageName), n.`when`, false, sbn.key,
+            actions = islandActions(n), paused = true, text = title)
     }
 
     /** Calls, navigation and timers outrank media, as on iPhone. */
@@ -724,6 +742,10 @@ class IslandListenerService : NotificationListenerService() {
         val media: StateFlow<IslandActivity.Media?> = PrivateRecording.redact(ScreenshotMode.hide(mediaMutable.asStateFlow(), null)) { current, swapped ->
             current?.let { redactActivity(it, swapped[it.packageName], PrivateRecording.neutral(it.packageName, swapped)) as? IslandActivity.Media }
         }
+        /** Fold Duo: the screen recording as the island can act on it — how long it has run, and its Stop and Pause buttons. */
+        internal val recorderMutable = MutableStateFlow<IslandActivity.Timer?>(null)
+        val recorder: StateFlow<IslandActivity.Timer?> = recorderMutable.asStateFlow()
+
         internal val timerMutable = MutableStateFlow<IslandActivity.Timer?>(null)
         /** The running timer whatever else the island is showing: for StandBy 2's timer row beside Now Playing. */
         val timer: StateFlow<IslandActivity.Timer?> = PrivateRecording.redact(ScreenshotMode.hide(timerMutable.asStateFlow(), null)) { current, swapped ->
@@ -733,6 +755,7 @@ class IslandListenerService : NotificationListenerService() {
         /** Don't keep other apps' content (the island, the Music widget's track, notifications) once access is gone or the service ends. */
         internal fun clearPublished() {
             mutable.value = null
+            recorderMutable.value = null
             mediaMutable.value = null
             timerMutable.value = null
             notificationsMutable.value = emptyList()

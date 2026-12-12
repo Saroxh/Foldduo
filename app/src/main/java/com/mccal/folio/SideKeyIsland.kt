@@ -89,6 +89,7 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
     }
     // Fold Duo: the screen being recorded (Android 15+), with how long it has been going.
     val recording by PrivateRecording.recording.collectAsStateWithLifecycle()
+    val recorder by IslandListenerService.recorder.collectAsStateWithLifecycle()
     var recordingSince by remember { mutableLongStateOf(0L) }
     LaunchedEffect(recording) { if (recording) recordingSince = System.currentTimeMillis() }
     // Fold Duo: the Wi-Fi hotspot on, from Android's sticky hotspot broadcast.
@@ -163,7 +164,7 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
                 // A timer comes before the music: it is the one that ends.
                 activity !is IslandActivity.Timer && timer != null -> SecondItem.Live(timer!!)
                 activity !is IslandActivity.Media && media != null -> SecondItem.Live(media!!)
-                recording -> SecondItem.Recording
+                recording -> SecondItem.Recording(recorder)
                 hotspot -> SecondItem.Hotspot
                 else -> null
             }
@@ -184,12 +185,15 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         SecondBubble(second != null && shape?.open != true && swapped == null, top, width, reduceMotion,
             // As on iPhone: a long press opens its controls in the island, where the main one was.
-            onLongClick = (second as? SecondItem.Live)?.activity?.takeIf { FOLDDUO_ISLAND_IOS_GESTURES && expandable(it) }?.let { live -> {
+            onLongClick = ((second as? SecondItem.Live)?.activity ?: (second as? SecondItem.Recording)?.activity)
+                ?.takeIf { FOLDDUO_ISLAND_IOS_GESTURES && expandable(it) }?.let { live -> {
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); swapped = live
             } },
             onClick = {
             when (val item = second) {
                 is SecondItem.Live -> onOpen(item.activity)
+                // A tap opens the recorder's own app, as a tap on anything else in the island opens its app.
+                is SecondItem.Recording -> item.activity?.let(onOpen)
                 SecondItem.Hotspot -> runCatching { context.startActivity(android.content.Intent("android.settings.TETHER_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 else -> Unit
             }
@@ -205,7 +209,7 @@ internal fun SideKeyIsland(activity: IslandActivity?, onOpen: (IslandActivity) -
                         else -> Icon(androidx.compose.material.icons.Icons.Rounded.MusicNote, live.title, tint = Color.White, modifier = Modifier.fillMaxSize(.55f))
                     }
                 }
-                SecondItem.Recording -> Box(Modifier.fillMaxSize(.34f).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFFF3B30)))
+                is SecondItem.Recording -> Box(Modifier.fillMaxSize(.34f).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFFF3B30)))
                 SecondItem.Hotspot -> Icon(androidx.compose.material.icons.Icons.Rounded.WifiTethering, null, tint = Color(0xFF34C759), modifier = Modifier.fillMaxSize(.55f))
                 null -> Unit
             }
@@ -220,7 +224,7 @@ private fun expandable(live: IslandActivity): Boolean = live is IslandActivity.M
 /** Fold Duo: what the island's second circle holds. */
 private sealed interface SecondItem {
     data class Live(val activity: IslandActivity) : SecondItem
-    data object Recording : SecondItem
+    data class Recording(val activity: IslandActivity?) : SecondItem
     data object Hotspot : SecondItem
 }
 
