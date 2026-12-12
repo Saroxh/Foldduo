@@ -71,8 +71,8 @@ inner screen. **Fold Duo Slab** brings the same launcher to an ordinary Samsung 
 ### Widgets and pages
 
 - **The page left of Home is the news:** search, the date and one tall news card (no Google app needed).
-- **Shortcuts widget:** the flashlight, the Work Focus, a 25-minute Pomodoro, your app pairs, the Internet panel, alarms
-  and locking the screen, one tap each.
+- **Shortcuts widget:** one tap each for the flashlight, a Focus, a 25-minute Pomodoro, your app pairs, Internet,
+  Bluetooth, alarms, Do Not Disturb, auto-rotate, the camera and Lock. Pick which and in which order in Settings.
 - **Claude widget like iOS**, and widgets from other apps drawn as their app made them, scaled to fit.
 - **Side Bar status:** the weather under the time, and the charge of connected Bluetooth devices (earbuds, a watch).
 - **Metric** weather (°C), whatever the phone's region.
