@@ -241,6 +241,9 @@ internal fun ColumnScope.LiquidGlassPages(glass: LiquidGlass, onChange: (LiquidG
                     LookTile(look, look == glass.look, glass, colors?.picture, background, dark, inkDark, dim, Modifier.weight(1f)) { onChange(glass.copy(look = look)) }
                 }
             }
+            // Fold Duo: iPhone's own look in one tap, for anyone who does not want to find it slider by slider.
+            IosActionRow(stringResource(if (glass.isIPhone) R.string.liquid_iphone_set else R.string.liquid_iphone), "liquid-glass-iphone",
+                enabled = !glass.isIPhone) { onChange(glass.iPhone()) }
             ShareSlider(R.string.intensity, glass.intensity, 1f, "liquid-glass-intensity") { onChange(glass.copy(intensity = it)) }
             // Clear has no tint to be strong or weak, so the row is left out rather than shown doing nothing.
             if (glass.look != LiquidLook.CLEAR) ShareSlider(R.string.liquid_strength, glass.strength, 1f, "liquid-glass-strength") { onChange(glass.copy(strength = it)) }

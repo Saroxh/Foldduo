@@ -3425,4 +3425,7 @@
     <string name="island_diagnostics_progress">Progress</string>
     <string name="shortcut_add">Add</string>
     <string name="shortcuts_reset">Reset</string>
+    <!-- Fold Duo: Liquid Glass set the way iPhone has it. -->
+    <string name="liquid_iphone">Match iPhone</string>
+    <string name="liquid_iphone_set">Matches iPhone</string>
 </resources>

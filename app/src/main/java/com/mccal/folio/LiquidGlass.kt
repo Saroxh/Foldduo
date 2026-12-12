@@ -62,6 +62,17 @@ data class LiquidGlass(
 
     fun uses(surface: LiquidSurface) = surface !in unused
 
+    /**
+     * Fold Duo: the settings that come closest to iPhone's Liquid Glass. On iOS the whole tile is a lens — the wallpaper
+     * inside it is bent and magnified, not just along a rim — the inside stays clear rather than frosted, and the edge
+     * carries the wallpaper's own colors with only a soft line of light. So: Clear, the bend near its strongest, the
+     * darkening low, and the edge's color up. What is kept: which surfaces wear it, and the panel's side.
+     */
+    fun iPhone(): LiquidGlass = copy(look = LiquidLook.CLEAR, intensity = .92f, strength = .20f, shine = .55f, edgeColor = .70f, darken = .12f)
+
+    /** Whether these settings are already iPhone's, so the button can say so. */
+    val isIPhone: Boolean get() = sameLookAs(iPhone())
+
     /** The look alone, for telling whether anything a person would see has changed. */
     fun sameLookAs(other: LiquidGlass) = copy(side = other.side, saved = other.saved, recent = other.recent) == other
 

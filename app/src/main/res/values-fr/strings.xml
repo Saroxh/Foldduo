@@ -485,4 +485,6 @@
     <string name="shortcut_add">Ajouter</string>
     <string name="shortcuts_reset">Réinitialiser</string>
     <string name="island_call">Appel</string>
+    <string name="liquid_iphone">Comme sur iPhone</string>
+    <string name="liquid_iphone_set">Réglé comme sur iPhone</string>
 </resources>
