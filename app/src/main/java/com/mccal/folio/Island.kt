@@ -298,13 +298,21 @@ class IslandListenerService : NotificationListenerService() {
     // Fires when a channel's importance changes (e.g. its pop-up was turned off), so the settings list updates.
     override fun onNotificationRankingUpdate(rankingMap: RankingMap?) = publish()
 
+    /** When the last full pass ran, for the floor below. */
+    private var lastPassAt = 0L
+
     private fun publish() {
+        // A pass reads every ongoing notification, its icons and the message channels, so during a trip — where an app
+        // updates its notification several times a second — it may not run more often than PUBLISH_MIN_GAP_MS. The pass is
+        // delayed, never dropped, so the island still ends up on the newest state.
+        val wait = (lastPassAt + PUBLISH_MIN_GAP_MS - android.os.SystemClock.uptimeMillis()).coerceAtLeast(PUBLISH_COALESCE_MS)
         workerHandler.removeCallbacks(publishPass)
-        workerHandler.postDelayed(publishPass, PUBLISH_COALESCE_MS)
+        workerHandler.postDelayed(publishPass, wait)
     }
 
     private fun publishNow() {
         if (destroyed || !connected.value) return
+        lastPassAt = android.os.SystemClock.uptimeMillis()
         val controllers = runCatching { sessions?.getActiveSessions(component(this)) }.getOrNull().orEmpty()
         watch(controllers) // every pass, so ended sessions are unregistered even during a call
         // The island shows one thing at a time (a call or timer comes before the music), but the Music widget shows the track
@@ -761,6 +769,9 @@ class IslandListenerService : NotificationListenerService() {
             notificationsMutable.value = emptyList()
         }
         private const val PUBLISH_COALESCE_MS = 120L
+
+        /** The shortest time between two full passes, however fast an app updates its notification. */
+        private const val PUBLISH_MIN_GAP_MS = 400L
 
         /**
          * How long a Clock app's inflated layout is kept. A running timer's chronometer counts on its own from the moment it
