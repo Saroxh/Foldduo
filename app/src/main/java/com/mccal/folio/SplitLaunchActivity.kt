@@ -42,7 +42,11 @@ class SplitLaunchActivity : Activity() {
         setContentView(view)
         val cached = LauncherBackgroundCache.bitmap?.takeUnless { it.isRecycled }
         if (cached != null) view.setImageBitmap(cached)
-        else Thread { val picture = runCatching { loadLauncherBackground(applicationContext) }.getOrNull(); if (picture != null) view.post { view.setImageBitmap(picture) } }.start()
+        else Thread {
+            val metrics = resources.displayMetrics
+            val picture = runCatching { displayedBackground(applicationContext, metrics.density, metrics.widthPixels, metrics.heightPixels) }.getOrNull()
+            if (picture != null) view.post { view.setImageBitmap(picture) }
+        }.start()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

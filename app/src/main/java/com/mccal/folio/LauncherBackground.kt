@@ -850,3 +850,24 @@ class LauncherBackgroundController(
         private const val PHASE_READY = "ready"
     }
 }
+
+/**
+ * Fold Duo: the picture Home is actually showing — the Weather sky, Photo Shuffle's current photo, or the saved background —
+ * at roughly [width] × [height] px. Folio's own code reads the saved photo to work out ink, glass and clock colors, which was
+ * right while that photo was the only background there was; Fold Duo added two that are drawn instead of it, and reading the
+ * saved one then set Home's colors from a picture nobody could see.
+ */
+internal fun displayedBackground(context: Context, density: Float, width: Int, height: Int): Bitmap? {
+    if (FOLDDUO_WEATHER_WALLPAPER && WeatherSky.showing) WeatherSky.picture(density, width, height)?.let { return it }
+    if (FOLDDUO_PHOTO_SHUFFLE && PhotoShuffle.showing) PhotoShuffle.decodeCurrent(context)?.let { return it }
+    return loadLauncherBackground(context)
+}
+
+/** Whether Home is showing any picture at all, Fold Duo's two backgrounds included. */
+internal fun displayedBackgroundEnabled(context: Context): Boolean =
+    launcherBackgroundEnabled(context) || (FOLDDUO_PHOTO_SHUFFLE && PhotoShuffle.showing) || (FOLDDUO_WEATHER_WALLPAPER && WeatherSky.showing)
+
+/** Moves whenever the picture Home shows changes, whichever of the three it is. */
+internal val displayedBackgroundRevision: Int
+    @androidx.compose.runtime.Composable get() =
+        LauncherBackgroundCache.revision.intValue + PhotoShuffle.revision.intValue + WeatherSky.revision.intValue

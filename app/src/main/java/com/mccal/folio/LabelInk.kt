@@ -197,7 +197,8 @@ internal fun quantizedGridTop(topDp: Float, windowHeightDp: Float): Int =
 internal fun rememberLabelRegions(boxesAt: (Float) -> List<Rect>, gridTop: () -> Float, windowAspect: Float, windowHeightDp: Float,
     enabled: Boolean): LabelRegions? {
     val context = LocalContext.current
-    val revision = LauncherBackgroundCache.revision.intValue
+    val revision = displayedBackgroundRevision
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
     val wanted = remember { mutableStateOf<LabelGridKey?>(null) }
     val result = remember { mutableStateOf<LabelRegionResult?>(null) }
     // Read in composition only when the matching result changes, not each time the wanted key moves with the grid.
@@ -206,7 +207,9 @@ internal fun rememberLabelRegions(boxesAt: (Float) -> List<Rect>, gridTop: () ->
         wanted.value = null
         if (!enabled) return@LaunchedEffect
         // SharedPreferences and a file's date: once per revision, off the main thread.
-        val identity = withContext(Dispatchers.IO) { launcherBackgroundIdentity(context) } ?: return@LaunchedEffect
+        // Fold Duo's own backgrounds have no file to go by; the revision above already tells them apart.
+        val identity = withContext(Dispatchers.IO) { launcherBackgroundIdentity(context) }
+            ?: "foldduo".takeIf { displayedBackgroundEnabled(context) } ?: return@LaunchedEffect
         val photo = "$identity#$revision"
         var first = true
         snapshotFlow { quantizedGridTop(gridTop(), windowHeightDp) }.distinctUntilChanged().collectLatest {
@@ -222,7 +225,7 @@ internal fun rememberLabelRegions(boxesAt: (Float) -> List<Rect>, gridTop: () ->
             // Not cached: let a fold or page transition settle first. Labels keep the ink they have meanwhile.
             if (settled) delay(LABEL_REGION_SETTLE_MS)
             val stats = withContext(Dispatchers.Default) {
-                val bitmap = loadLauncherBackground(context)?.takeUnless { it.isRecycled } ?: return@withContext null
+                val bitmap = displayedBackground(context, density, LABEL_PICTURE_PX, LABEL_PICTURE_PX * 2)?.takeUnless { it.isRecycled } ?: return@withContext null
                 runCatching { labelRegionStats(bitmap, boxes, windowAspect) }.getOrNull()?.also { LabelRegionCache.put(key, it) }
             } ?: return@collectLatest
             result.value = LabelRegionResult(key, boxes, stats)
@@ -233,6 +236,9 @@ internal fun rememberLabelRegions(boxesAt: (Float) -> List<Rect>, gridTop: () ->
 }
 
 /** The dark-mode dim and scrims over a label, in 20ths, so the dim fading in does not give every label a new region each frame. */
+/** How wide the picture is drawn when the ink under the labels is judged: small, it is only read for its tones. */
+private const val LABEL_PICTURE_PX = 180
+
 internal fun quantizedShade(alpha: Float): Float = kotlin.math.round(alpha.coerceIn(0f, 1f) * 20f) / 20f
 
 /**

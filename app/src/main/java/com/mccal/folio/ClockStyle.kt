@@ -494,12 +494,13 @@ internal fun rememberClockInkSample(box: Rect, enabled: Boolean, windowAspect: F
         }
         return if (enabled && smart) measured?.let { withMeasuredUnder(estimate, it) } ?: estimate else estimate
     }
-    val revision = LauncherBackgroundCache.revision.intValue
+    val revision = displayedBackgroundRevision
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
     var sample by remember { mutableStateOf<ClockInkSample?>(null) }
     LaunchedEffect(box, revision, enabled, windowAspect) {
         if (!enabled || box.isEmpty) { sample = null; return@LaunchedEffect }
         sample = withContext(Dispatchers.Default) {
-            val bitmap = loadLauncherBackground(context) ?: return@withContext null
+            val bitmap = displayedBackground(context, density, CLOCK_PICTURE_PX, CLOCK_PICTURE_PX * 2) ?: return@withContext null
             runCatching { sampleClockRegion(bitmap, box, windowAspect) }.getOrNull()
         }
     }
@@ -507,6 +508,9 @@ internal fun rememberClockInkSample(box: Rect, enabled: Boolean, windowAspect: F
     val darkening = LocalHomeDarkening.current.alphaOver(box)
     return remember(sample, darkening) { sample?.darkenedBy(darkening) }
 }
+
+/** How wide the picture is drawn when the clock's ink is judged. */
+private const val CLOCK_PICTURE_PX = 180
 
 /** A one-tap look: a color mode, a weight, a typeface and a shadow, nothing else. */
 internal data class ClockLook(val id: String, val name: Int, val mode: String, val weight: Int, val face: String, val shadow: String, val stacked: Boolean = false)
