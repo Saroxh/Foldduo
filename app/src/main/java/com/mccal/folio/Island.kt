@@ -445,6 +445,18 @@ class IslandListenerService : NotificationListenerService() {
             actions = islandActions(n), paused = true, text = title)
     }
 
+    /**
+     * Fold Duo: whether a notification is something playing rather than a timer. A player that shows how far into a track or
+     * an episode it is sets the same chronometer a timer does, so Plex playing an episode came out as "Plex timer" on the
+     * island, beside the same episode as music. A media session, or a transport style, says it is a player.
+     */
+    private fun playing(sbn: StatusBarNotification): Boolean {
+        val extras = sbn.notification.extras
+        if (extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return true
+        if (Notification.MediaStyle::class.java.name == extras.getString(Notification.EXTRA_TEMPLATE)) return true
+        return runCatching { sessions?.getActiveSessions(component(this)) }.getOrNull().orEmpty().any { it.packageName == sbn.packageName }
+    }
+
     /** Calls, navigation and timers outrank media, as on iPhone. */
     private fun currentOngoing(): IslandActivity? {
         val ongoing = runCatching { activeNotifications }.getOrNull().orEmpty()
@@ -503,11 +515,11 @@ class IslandListenerService : NotificationListenerService() {
 
     private fun currentTimer(): IslandActivity.Timer? {
         val all = runCatching { activeNotifications }.getOrNull().orEmpty().filter { it.isOngoing && it.packageName != packageName }
-        val sbn = all.filter { it.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && !CallControls.isCall(it.notification) }
-            .maxByOrNull { it.postTime }
+        val sbn = all.filter {
+            it.notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && !CallControls.isCall(it.notification) && !playing(it)
+        }.maxByOrNull { it.postTime }
             // Fold Duo: Samsung's Clock draws its timer in its own layout, without Android's chronometer flag.
-            ?: return all.filter { it.packageName in CLOCK_APPS && !it.notification.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) }
-                .maxByOrNull { it.postTime }?.let { pausedTimer(it) }
+            ?: return all.filter { it.packageName in CLOCK_APPS && !playing(it) }.maxByOrNull { it.postTime }?.let { pausedTimer(it) }
         val n = sbn.notification
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: appLabel(sbn.packageName)
         return IslandActivity.Timer(sbn.packageName, title, appIcon(sbn.packageName),
